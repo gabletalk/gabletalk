@@ -1,0 +1,31 @@
+# Development only: a PostgreSQL for `go run ./cmd/app serve` and `go test`.
+# Not part of the distribution; never use this file in production.
+#
+# The port is bound to 127.0.0.1 only, and the database accepts passwordless local
+# connections ("trust"), so there is no default password to leak. Anything that can reach
+# your loopback interface can use it: do not run it on a shared machine.
+#
+#   DATABASE_URL=postgres://app@localhost:5432/app?sslmode=disable
+#   TEST_DATABASE_URL=postgres://app@localhost:5432/app?sslmode=disable
+name: dev
+
+services:
+  postgres:
+    image: postgres:16.16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    shm_size: 256mb # same as deploy/docker-compose.yml (parallel VACUUM needs more than the 64 MB default)
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dev_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  dev_pgdata:

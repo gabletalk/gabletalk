@@ -1,0 +1,83 @@
+{
+  "name": "Gabletalk",
+  "seed": "#E8B500",
+  "logo": "logo.png",
+  "email_from_name": "Gabletalk",
+  "desktop": {
+    "app_id": "com.gabletalk.desktop",
+    "server_url": null,
+    "update_url": null,
+    "protocol": null,
+    "windows_publisher": null
+  },
+  "mobile": {
+    "package_id": "com.gabletalk.mobile"
+  },
+  "colors": {
+    "brand": "#916F00",
+    "on_brand": "#FFFFFF",
+    "side_bg": "#543F00",
+    "scale": {
+      "50": "#FBF6EB",
+      "100": "#F5EAD1",
+      "200": "#EED9A7",
+      "300": "#E1C071",
+      "400": "#CDA11B",
+      "500": "#AD8600",
+      "600": "#8D6D00",
+      "700": "#6E5400",
+      "800": "#543F00",
+      "900": "#3B2B00",
+      "950": "#241900"
+    }
+  },
+  "themes": {
+    "default": "brand",
+    "enabled": [
+      {
+        "id": "brand",
+        "name": {
+          "en": "Brand",
+          "zh-Hans": "品牌"
+        },
+        "defaults": {
+          "density": "comfortable",
+          "mode": "light"
+        }
+      },
+      {
+        "id": "graphite",
+        "name": {
+          "en": "Graphite",
+          "zh-Hans": "石墨"
+        },
+        "defaults": {
+          "density": "comfortable",
+          "mode": "light"
+        }
+      },
+      {
+        "id": "paper",
+        "name": {
+          "en": "Paper",
+          "zh-Hans": "纸面"
+        },
+        "defaults": {
+          "density": "comfortable",
+          "mode": "light"
+        }
+      },
+      {
+        "id": "compact",
+        "name": {
+          "en": "Compact",
+          "zh-Hans": "紧凑"
+        },
+        "defaults": {
+          "density": "compact",
+          "mode": "dark"
+        }
+      }
+    ]
+  }
+}

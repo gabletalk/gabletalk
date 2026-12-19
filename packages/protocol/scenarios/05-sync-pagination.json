@@ -1,0 +1,80 @@
+{
+  "name": "05-sync-pagination",
+  "description": "GET /sync/conversations pages by change_seq. The client keeps fetching with next_cursor until done=true; an empty page is not the end. Later syncs from the saved cursor return only what changed.",
+  "actors": [
+    "alice",
+    "bob"
+  ],
+  "devices": {
+    "alice.web": "alice",
+    "bob.web": "bob"
+  },
+  "steps": [
+    {
+      "op": "create_conversation",
+      "by": "alice.web",
+      "type": "private_channel",
+      "members": [
+        "bob"
+      ],
+      "save": "c1"
+    },
+    {
+      "op": "create_conversation",
+      "by": "alice.web",
+      "type": "private_channel",
+      "members": [
+        "bob"
+      ],
+      "save": "c2"
+    },
+    {
+      "op": "create_conversation",
+      "by": "alice.web",
+      "type": "private_channel",
+      "members": [
+        "bob"
+      ],
+      "save": "c3"
+    },
+    {
+      "op": "sync_conversations",
+      "device": "bob.web",
+      "cursor": 0,
+      "limit": 1,
+      "expect": {
+        "includes": {
+          "$c1": {},
+          "$c2": {},
+          "$c3": {}
+        },
+        "min_pages": 3
+      },
+      "save": "full"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$c2",
+      "body": "news",
+      "client_msg_no": "p-1"
+    },
+    {
+      "op": "sync_conversations",
+      "device": "bob.web",
+      "cursor": "$full.next_cursor",
+      "limit": 1,
+      "expect": {
+        "includes": {
+          "$c2": {
+            "conversation.last_seq": 1
+          }
+        },
+        "excludes": [
+          "$c1",
+          "$c3"
+        ]
+      }
+    }
+  ]
+}

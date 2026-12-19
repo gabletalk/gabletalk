@@ -1,0 +1,38 @@
+# Installed as /etc/systemd/system/@NAME@-app.service by deploy/bare/install.sh (re-written on every
+# install.sh and upgrade.sh run; put your own changes in a drop-in: systemctl edit @NAME@-app).
+[Unit]
+Description=@NAME@ app server
+Documentation=file:/opt/@NAME@/current/README.md
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@NAME@
+Group=@NAME@
+EnvironmentFile=/etc/@NAME@/app.env
+WorkingDirectory=/var/lib/@NAME@
+# serve applies pending database migrations before it starts listening.
+ExecStart=/opt/@NAME@/current/app serve
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+LimitNOFILE=65536
+UMask=0027
+
+# Hardening: the app writes only to /var/lib/@NAME@ (uploaded files) and its private /tmp.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/@NAME@
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

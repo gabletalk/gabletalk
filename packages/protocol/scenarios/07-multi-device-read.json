@@ -1,0 +1,68 @@
+{
+  "name": "07-multi-device-read",
+  "description": "Reading on one device pushes read.updated to the same user's other devices and to nobody else.",
+  "actors": [
+    "alice",
+    "bob"
+  ],
+  "devices": {
+    "alice.web": "alice",
+    "bob.web": "bob",
+    "bob.phone": "bob"
+  },
+  "steps": [
+    {
+      "op": "create_conversation",
+      "by": "alice.web",
+      "type": "private_channel",
+      "members": [
+        "bob"
+      ],
+      "save": "ch"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "x",
+      "client_msg_no": "d-1"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "y",
+      "client_msg_no": "d-2"
+    },
+    {
+      "op": "connect",
+      "device": "bob.phone"
+    },
+    {
+      "op": "connect",
+      "device": "alice.web"
+    },
+    {
+      "op": "read",
+      "device": "bob.web",
+      "conversation": "$ch",
+      "last_read_seq": 2
+    },
+    {
+      "op": "expect_event",
+      "device": "bob.phone",
+      "type": "read.updated",
+      "match": {
+        "data.conversation_id": "$ch",
+        "data.last_read_seq": 2,
+        "data.unread_count": 0
+      }
+    },
+    {
+      "op": "expect_no_event",
+      "device": "alice.web",
+      "type": "read.updated",
+      "within_ms": 300
+    }
+  ]
+}

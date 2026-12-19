@@ -1,0 +1,20 @@
+# Single source of branding. Run `pnpm brand` after editing; generated files are committed.
+name: Gabletalk
+seed: "#E8B500"
+logo: logo.png                    # path relative to this folder (SVG or PNG)
+# Desktop app icon: app-icon.png in this folder (square, at least 512 px, transparent corners) when present,
+# otherwise rendered from the logo; `pnpm --filter desktop icons` builds both from it.
+# macOS menu bar icon: tray-template.svg (black glyph on transparent; macOS tints it for light / dark).
+# Notification sound: notify.wav in this folder (16-bit PCM WAV, under 200 KB); delete it for no sound.
+email_from_name: Gabletalk          # sender name of emails, shown before the SMTP sender address
+desktop:
+  app_id: com.gabletalk.desktop
+  # server_url: https://chat.example.com   # optional: skip the "enter server address" screen
+  # update_url: https://updates.example.com/desktop   # optional: your own static host for desktop update files; empty = the server the app connects to
+  # protocol: gabletalk   # optional: deep-link scheme (gabletalk://c/<id>); default is the name in lowercase
+  # windows_publisher: Acme Ltd   # optional: publisher name on your Windows code-signing certificate; updates signed by anyone else are refused (signed builds use the certificate's name by default)
+mobile:
+  package_id: com.gabletalk.mobile
+themes:
+  default: brand
+  enabled: [brand, graphite, paper, compact]

@@ -1,0 +1,14 @@
+{
+  "name": "@app/protocol",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "openapi-typescript openapi.yaml -o generated/api.d.ts && pnpm run reference",
+    "reference": "node gen-reference.mjs && if [ -f commercial/gen-reference.mjs ]; then node commercial/gen-reference.mjs; fi",
+    "test": "node check-generated.mjs"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "yaml": "^2.9.1"
+  }
+}

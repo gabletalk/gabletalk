@@ -1,0 +1,76 @@
+{
+  "name": "06-fresh-install",
+  "description": "A new device with an empty local store syncs from cursor 0 and fetches each conversation from after_seq=0.",
+  "actors": [
+    "alice",
+    "bob"
+  ],
+  "devices": {
+    "alice.web": "alice",
+    "bob.web": "bob",
+    "bob.new": "bob"
+  },
+  "steps": [
+    {
+      "op": "create_conversation",
+      "by": "alice.web",
+      "type": "private_channel",
+      "members": [
+        "bob"
+      ],
+      "save": "ch"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "a",
+      "client_msg_no": "f-1"
+    },
+    {
+      "op": "send",
+      "device": "bob.web",
+      "conversation": "$ch",
+      "body": "b",
+      "client_msg_no": "f-2"
+    },
+    {
+      "op": "read",
+      "device": "bob.web",
+      "conversation": "$ch",
+      "last_read_seq": 1
+    },
+    {
+      "op": "connect",
+      "device": "bob.new"
+    },
+    {
+      "op": "sync_conversations",
+      "device": "bob.new",
+      "cursor": 0,
+      "expect": {
+        "includes": {
+          "$ch": {
+            "conversation.last_seq": 2,
+            "membership.last_read_seq": 1
+          }
+        }
+      }
+    },
+    {
+      "op": "messages",
+      "device": "bob.new",
+      "conversation": "$ch",
+      "query": {
+        "after_seq": 0
+      },
+      "expect": {
+        "seqs": [
+          1,
+          2
+        ],
+        "has_more": false
+      }
+    }
+  ]
+}

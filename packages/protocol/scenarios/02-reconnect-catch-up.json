@@ -1,0 +1,126 @@
+{
+  "name": "02-reconnect-catch-up",
+  "description": "Events missed while offline are not replayed over the socket. After reconnecting, the client syncs conversations and fetches messages after its last seq and events after its last event_version.",
+  "actors": [
+    "alice",
+    "bob"
+  ],
+  "devices": {
+    "alice.web": "alice",
+    "bob.web": "bob"
+  },
+  "steps": [
+    {
+      "op": "create_conversation",
+      "by": "alice.web",
+      "type": "private_channel",
+      "members": [
+        "bob"
+      ],
+      "save": "ch"
+    },
+    {
+      "op": "connect",
+      "device": "bob.web"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "one",
+      "client_msg_no": "r-1",
+      "save": "m1"
+    },
+    {
+      "op": "expect_event",
+      "device": "bob.web",
+      "type": "message.created",
+      "match": {
+        "data.message.seq": 1
+      }
+    },
+    {
+      "op": "messages",
+      "device": "bob.web",
+      "conversation": "$ch",
+      "query": {
+        "after_seq": 0
+      },
+      "save": "before"
+    },
+    {
+      "op": "disconnect",
+      "device": "bob.web"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "two",
+      "client_msg_no": "r-2"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "three",
+      "client_msg_no": "r-3"
+    },
+    {
+      "op": "edit",
+      "device": "alice.web",
+      "message": "$m1.message.id",
+      "body": "one (edited)"
+    },
+    {
+      "op": "connect",
+      "device": "bob.web"
+    },
+    {
+      "op": "expect_no_event",
+      "device": "bob.web",
+      "type": "message.created",
+      "within_ms": 300
+    },
+    {
+      "op": "sync_conversations",
+      "device": "bob.web",
+      "cursor": 0,
+      "expect": {
+        "includes": {
+          "$ch": {
+            "conversation.last_seq": 3
+          }
+        }
+      }
+    },
+    {
+      "op": "messages",
+      "device": "bob.web",
+      "conversation": "$ch",
+      "query": {
+        "after_seq": 1
+      },
+      "expect": {
+        "seqs": [
+          2,
+          3
+        ],
+        "has_more": false
+      }
+    },
+    {
+      "op": "events",
+      "device": "bob.web",
+      "conversation": "$ch",
+      "after_version": "$before.stream.event_version",
+      "expect": {
+        "done": true,
+        "match_any": {
+          "message.id": "$m1.message.id",
+          "message.body": "one (edited)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "name": "04-idempotent-resend",
+  "description": "Resending with the same client_msg_no (lost response, retry after reconnect) returns the stored message with 200 and Idempotent-Replay, creates no second message and pushes no second event.",
+  "actors": [
+    "alice",
+    "bob"
+  ],
+  "devices": {
+    "alice.web": "alice",
+    "bob.web": "bob"
+  },
+  "steps": [
+    {
+      "op": "create_conversation",
+      "by": "alice.web",
+      "type": "private_channel",
+      "members": [
+        "bob"
+      ],
+      "save": "ch"
+    },
+    {
+      "op": "connect",
+      "device": "bob.web"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "only once",
+      "client_msg_no": "i-1",
+      "expect": {
+        "status": 201
+      },
+      "save": "first"
+    },
+    {
+      "op": "expect_event",
+      "device": "bob.web",
+      "type": "message.created",
+      "match": {
+        "data.message.id": "$first.message.id"
+      }
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "only once",
+      "client_msg_no": "i-1",
+      "expect": {
+        "status": 200,
+        "header": {
+          "Idempotent-Replay": "true"
+        },
+        "match": {
+          "message.id": "$first.message.id",
+          "message.seq": 1
+        }
+      }
+    },
+    {
+      "op": "expect_no_event",
+      "device": "bob.web",
+      "type": "message.created",
+      "within_ms": 300
+    },
+    {
+      "op": "messages",
+      "device": "bob.web",
+      "conversation": "$ch",
+      "query": {
+        "after_seq": 0
+      },
+      "expect": {
+        "seqs": [
+          1
+        ]
+      }
+    }
+  ]
+}

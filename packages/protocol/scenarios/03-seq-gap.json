@@ -1,0 +1,86 @@
+{
+  "name": "03-seq-gap",
+  "description": "A client that sees seq N+k after N fetches only the gap with after_seq=N&before_seq=N+k.",
+  "actors": [
+    "alice",
+    "bob"
+  ],
+  "devices": {
+    "alice.web": "alice",
+    "bob.web": "bob"
+  },
+  "steps": [
+    {
+      "op": "create_conversation",
+      "by": "alice.web",
+      "type": "private_channel",
+      "members": [
+        "bob"
+      ],
+      "save": "ch"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "1",
+      "client_msg_no": "g-1"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "2",
+      "client_msg_no": "g-2"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "3",
+      "client_msg_no": "g-3"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "4",
+      "client_msg_no": "g-4"
+    },
+    {
+      "op": "connect",
+      "device": "bob.web"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "5",
+      "client_msg_no": "g-5"
+    },
+    {
+      "op": "expect_event",
+      "device": "bob.web",
+      "type": "message.created",
+      "match": {
+        "data.message.seq": 5
+      }
+    },
+    {
+      "op": "messages",
+      "device": "bob.web",
+      "conversation": "$ch",
+      "query": {
+        "after_seq": 1,
+        "before_seq": 5
+      },
+      "expect": {
+        "seqs": [
+          2,
+          3,
+          4
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+# Signing and notarization credentials (desktop builds); never commit
+*signing.env
+*.p12
+*.pfx
+*.p8
+*.cer
+/cert/
+/cert*.zip
+node_modules/
+dist/
+coverage/
+*.log
+/server/bin/
+/apps/desktop/out/
+/apps/desktop/release/
+/apps/desktop/build/
+/deploy/data/
+# bare-metal release packages (deploy/bare/build-release.sh)
+/build/
+.claude/
+/.dev-data/

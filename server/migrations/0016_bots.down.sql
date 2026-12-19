@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS bot_tokens;
+DROP TABLE IF EXISTS bots;

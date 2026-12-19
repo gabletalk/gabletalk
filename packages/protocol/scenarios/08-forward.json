@@ -1,0 +1,44 @@
+{
+  "name": "08-forward",
+  "description": "Forwarding from a private channel needs confirm_private; the forward reaches the target's members with a snapshot of the original, and when the original is deleted they get message.updated with only deleted=true left, also through the event log.",
+  "actors": ["alice", "bob", "carol"],
+  "devices": { "alice.web": "alice", "carol.web": "carol" },
+  "steps": [
+    { "op": "create_conversation", "by": "alice.web", "type": "private_channel", "members": ["bob"], "save": "src" },
+    { "op": "create_conversation", "by": "alice.web", "type": "public_channel", "members": ["carol"], "save": "dst" },
+    { "op": "send", "device": "alice.web", "conversation": "$src", "body": "launch on friday", "client_msg_no": "f-1", "save": "orig" },
+    { "op": "connect", "device": "carol.web" },
+    {
+      "op": "forward", "device": "alice.web", "message": "$orig.message.id", "conversation": "$dst", "client_msg_no": "f-2",
+      "expect": { "status": 409, "match": { "error.code": "FORWARD_CONFIRM_REQUIRED" } }
+    },
+    {
+      "op": "forward", "device": "alice.web", "message": "$orig.message.id", "conversation": "$dst", "client_msg_no": "f-2",
+      "comment": "heads up", "confirm_private": true,
+      "expect": {
+        "status": 201,
+        "match": {
+          "message.body": "heads up",
+          "message.meta.forward.message_id": "$orig.message.id",
+          "message.meta.forward.body": "launch on friday",
+          "message.meta.forward.conversation_type": "private_channel",
+          "message.meta.forward.deleted": false
+        }
+      },
+      "save": "fwd"
+    },
+    {
+      "op": "expect_event", "device": "carol.web", "type": "message.created",
+      "match": { "data.message.id": "$fwd.message.id", "data.message.meta.forward.body": "launch on friday" }
+    },
+    { "op": "delete", "device": "alice.web", "message": "$orig.message.id" },
+    {
+      "op": "expect_event", "device": "carol.web", "type": "message.updated",
+      "match": { "data.message.id": "$fwd.message.id", "data.message.meta.forward.deleted": true, "data.message.body": "heads up" }
+    },
+    {
+      "op": "events", "device": "carol.web", "conversation": "$dst", "after_version": 0,
+      "expect": { "done": true, "match_any": { "message.id": "$fwd.message.id", "message.meta.forward.deleted": true } }
+    }
+  ]
+}

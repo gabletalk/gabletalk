@@ -1,0 +1,37 @@
+# Installed as /etc/systemd/system/@NAME@-caddy.service by deploy/bare/install.sh (re-written on every
+# install.sh and upgrade.sh run; put your own changes in a drop-in: systemctl edit @NAME@-caddy).
+# Caddy terminates HTTPS (TLS_MODE in /etc/@NAME@/app.env) and forwards to the app on 127.0.0.1.
+[Unit]
+Description=@NAME@ web server (Caddy)
+After=network-online.target @NAME@-app.service
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=@NAME@-caddy
+Group=@NAME@-caddy
+# Certificates, keys and Caddy's own certificate authority live under /var/lib/@NAME@-caddy/caddy/.
+Environment=HOME=/var/lib/@NAME@-caddy XDG_DATA_HOME=/var/lib/@NAME@-caddy XDG_CONFIG_HOME=/var/lib/@NAME@-caddy/config
+ExecStart=/opt/@NAME@/current/caddy/caddy run --config /etc/@NAME@/Caddyfile --adapter caddyfile
+ExecReload=/opt/@NAME@/current/caddy/caddy reload --config /etc/@NAME@/Caddyfile --adapter caddyfile --force
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=5s
+LimitNOFILE=1048576
+
+# Ports 80 and 443 without running as root; nothing else.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+ReadWritePaths=/var/lib/@NAME@-caddy
+
+[Install]
+WantedBy=multi-user.target

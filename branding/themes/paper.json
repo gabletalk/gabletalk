@@ -1,0 +1,17 @@
+{
+  "$schema": "../theme.schema.json",
+  "id": "paper",
+  "name": { "en": "Paper", "zh-Hans": "纸面" },
+  "radius": { "sm": 10, "lg": 14 },
+  "avatar": "circle",
+  "defaults": { "density": "comfortable", "mode": "light" },
+  "density": { "comfortable": { "row-h": "32px", "msg-gap": "14px" } },
+  "light": {
+    "rail-bg": "#F1F1EE", "side-bg": "#F7F7F5", "side-border": "#E4E4DF", "side-surface": "#ECECE8",
+    "side-text": "#4B4F56", "side-mute": "#7A7E86", "side-strong": "#17181B", "side-selected": "mix(brand, side-bg, 14)"
+  },
+  "dark": {
+    "rail-bg": "#141518", "side-bg": "#191A1E", "side-border": "#2A2C31", "side-surface": "#24262B",
+    "side-text": "#B9BCC3", "side-mute": "#878B93", "side-strong": "#F2F3F5", "side-selected": "mix(brand, side-bg, 30)"
+  }
+}

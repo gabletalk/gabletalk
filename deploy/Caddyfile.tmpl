@@ -1,0 +1,46 @@
+# Rendered by install.sh (deploy/lib/caddyfile.sh): into deploy/Caddyfile with Docker, into
+# /etc/<name>/Caddyfile on a bare-metal installation. Do not edit the rendered file: it is overwritten
+# on every install.sh run. The reverse_proxy address is the app's. Each line holding only a __NAME__ token
+# is replaced according to TLS_MODE (see docs/buyer/configuration.md, "Domain and HTTPS"):
+#   auto      Caddy obtains and renews public certificates; ports 80 and 443 reachable from the internet.
+#   files     your own certificate, from a public CA or your company CA (deploy/certs/ or /etc/<name>/certs/).
+#   internal  Caddy's own certificate authority; install its root certificate on every device.
+#   proxy     your gateway (nginx, a load balancer) terminates HTTPS and forwards plain HTTP here.
+{
+	__GLOBAL_OPTIONS__
+}
+
+__SITE_ADDRESS__ {
+	__TLS__
+	encode zstd gzip
+
+	# Metrics are for the internal network only.
+	@metrics path /metrics /metrics/*
+	respond @metrics 404
+
+	# Must match UPLOAD_MAX_MB. If you raise it, re-run install.sh to re-render.
+	request_body {
+		max_size __UPLOAD_MAX_MB__MB
+	}
+
+	reverse_proxy __UPSTREAM__ {
+		__CLIENT_IP__
+		# Do not buffer: WebSocket frames and streamed responses are forwarded immediately.
+		flush_interval -1
+		# WebSocket upgrades are proxied automatically. Caddy sets no idle timeout on proxied
+		# connections, so long-lived sockets are kept (the app sends its own pings).
+		# On a config reload, give open sockets time to finish instead of cutting them at once.
+		stream_close_delay 5m
+		transport http {
+			dial_timeout 5s
+			# Time allowed for the app to start answering a normal request.
+			response_header_timeout 60s
+		}
+	}
+
+	# Access log to stdout (rotated by Docker or journald). Caddy never logs request bodies.
+	log {
+		output stdout
+		format json
+	}
+}

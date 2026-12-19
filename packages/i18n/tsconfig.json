@@ -1,0 +1,5 @@
+{
+  "extends": "../client-sdk/tsconfig.json",
+  "compilerOptions": { "noEmit": true, "resolveJsonModule": true, "types": ["node"] },
+  "include": ["src", "scripts", "test"]
+}

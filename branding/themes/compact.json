@@ -1,0 +1,16 @@
+{
+  "$schema": "../theme.schema.json",
+  "id": "compact",
+  "name": { "en": "Compact", "zh-Hans": "紧凑" },
+  "radius": { "sm": 6, "lg": 8 },
+  "avatar": "rounded",
+  "defaults": { "density": "compact", "mode": "dark" },
+  "light": {
+    "rail-bg": "#ECEEF1", "side-bg": "#F3F4F6", "side-border": "#DFE2E6", "side-surface": "#E6E8EC",
+    "side-text": "#454A52", "side-mute": "#737882", "side-strong": "#111317", "side-selected": "mix(brand, side-bg, 16)"
+  },
+  "dark": {
+    "rail-bg": "#0B0C0E", "side-bg": "#111215", "side-border": "#202227", "side-surface": "#1B1D21",
+    "side-text": "#A3A8B0", "side-mute": "#757A83", "side-strong": "#EEF0F3", "side-selected": "mix(brand, side-bg, 32)"
+  }
+}

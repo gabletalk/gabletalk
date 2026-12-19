@@ -1,0 +1,15 @@
+# Dependencies that are exempt from the license gate, with the reason.
+# scope: dev-only    - used only for development or tests; never shipped
+#        build-only  - used only while building; confirmed not to end up in any artifact
+#        reviewed    - license reviewed by a human (write the conclusion in "reason")
+# Every entry needs a reason. Forbidden licenses (GPL, AGPL, SSPL, ...) can only be
+# waived with scope dev-only or build-only, never "reviewed".
+#
+# Example:
+# - ecosystem: npm
+#   name: caniuse-lite
+#   scope: build-only
+#   reason: CC-BY-4.0 data, used by the bundler for browser targets, not shipped
+#
+# Entries for code only the commercial edition has live in allowlist-commercial.yaml (read
+# when present), so the community export does not list them.

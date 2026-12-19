@@ -1,0 +1,20 @@
+{
+  "$schema": "../theme.schema.json",
+  "id": "brand",
+  "name": { "en": "Brand", "zh-Hans": "品牌" },
+  "radius": { "sm": 8, "lg": 12 },
+  "avatar": "rounded",
+  "defaults": { "density": "comfortable", "mode": "light" },
+  "light": {
+    "side-accent": "brand(300)",
+    "side-bg": "brand(800)", "rail-bg": "mix(side-bg, #000000, 82)", "side-border": "mix(side-bg, #000000, 75)",
+    "side-surface": "mix(side-bg, #000000, 80)", "side-text": "#FFFFFFC7", "side-mute": "#FFFFFF99",
+    "side-strong": "#FFFFFF", "side-selected": "#FFFFFF2E"
+  },
+  "dark": {
+    "side-accent": "brand(300)",
+    "side-bg": "mix(brand(900), #000000, 75)", "rail-bg": "mix(side-bg, #000000, 70)", "side-border": "mix(side-bg, #000000, 75)",
+    "side-surface": "mix(side-bg, #000000, 80)", "side-text": "#FFFFFFBF", "side-mute": "#FFFFFF8C",
+    "side-strong": "#FFFFFF", "side-selected": "#FFFFFF24"
+  }
+}

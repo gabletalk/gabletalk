@@ -1,0 +1,1871 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WebSocket frames (/ws)",
+  "description": "Every frame of the /ws endpoint, both directions. Envelope: {type, id, data}. Generated from the Go server implementation (server/internal/api/ws.go and the realtime publishers). Unknown frame types are rejected by this schema; payload objects allow extra fields. The root uses anyOf because a server typing frame is also a valid client typing frame; validate against $defs/ServerFrame or $defs/ClientFrame for one direction.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/ServerFrame"
+    },
+    {
+      "$ref": "#/$defs/ClientFrame"
+    }
+  ],
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "SubscriptionSet": {
+      "type": "object",
+      "description": "The ids that were (un)subscribed. Always three arrays, empty when nothing applied.",
+      "properties": {
+        "conversation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "thread_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": "Thread root message ids."
+        },
+        "presence_user_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "required": [
+        "conversation_ids",
+        "thread_ids",
+        "presence_user_ids"
+      ]
+    },
+    "File": {
+      "type": "object",
+      "description": "File attached to a message (same shape as Message.files in the REST API).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mime": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "height": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "has_thumb": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "mime",
+        "size_bytes",
+        "width",
+        "height",
+        "has_thumb"
+      ]
+    },
+    "ReactionSummary": {
+      "type": "object",
+      "description": "Aggregated reactions for one emoji on a message.",
+      "properties": {
+        "emoji": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "me": {
+          "type": "boolean",
+          "description": "Whether the viewer reacted. Always false in realtime frames, which are rendered for no particular viewer."
+        }
+      },
+      "required": [
+        "emoji",
+        "count",
+        "me"
+      ]
+    },
+    "Mentions": {
+      "type": "object",
+      "description": "Mentions parsed by the server from the message body.",
+      "properties": {
+        "user_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "channel": {
+          "type": "boolean"
+        },
+        "here": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "user_ids",
+        "channel",
+        "here"
+      ]
+    },
+    "ThreadSummary": {
+      "type": "object",
+      "description": "Thread summary on a thread root message.",
+      "properties": {
+        "reply_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_reply_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "UTC timestamp with millisecond precision, or null."
+        },
+        "participant_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 3,
+          "description": "Most recent distinct repliers, newest first."
+        },
+        "following": {
+          "type": "boolean",
+          "description": "Whether the viewer follows the thread. Always false in realtime frames."
+        }
+      },
+      "required": [
+        "reply_count",
+        "last_reply_at",
+        "participant_ids",
+        "following"
+      ]
+    },
+    "Integration": {
+      "type": "object",
+      "description": "Incoming webhook that sent a message.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "avatar_file_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "id",
+        "display_name",
+        "avatar_file_id"
+      ]
+    },
+    "Message": {
+      "type": "object",
+      "description": "A message, as returned by the REST API (rendered for no particular viewer in realtime frames).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "stream_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Conversation id for top-level messages; thread root message id for thread replies."
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Position in the stream."
+        },
+        "kind": {
+          "enum": [
+            "text",
+            "system"
+          ]
+        },
+        "sender_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "Null for system and integration messages."
+        },
+        "sender_kind": {
+          "enum": [
+            "user",
+            "integration",
+            "system"
+          ]
+        },
+        "body": {
+          "type": "string",
+          "description": "Markdown subset source; empty when deleted."
+        },
+        "meta": {
+          "type": "object",
+          "description": "Free-form parameters (system message arguments, thread_root_id of a broadcast reply, ...); forwards carry forward; link_previews is added by the server shortly after a message with links is sent or edited.",
+          "properties": {
+            "forward": {
+              "$ref": "#/$defs/ForwardSnapshot"
+            },
+            "link_previews": {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "$ref": "#/$defs/LinkPreview"
+              }
+            }
+          }
+        },
+        "broadcast_of": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "For an 'also send to channel' copy: id of the original thread reply."
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "edited_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "UTC timestamp with millisecond precision, or null."
+        },
+        "deleted_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "UTC timestamp with millisecond precision, or null."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC timestamp with millisecond precision, e.g. 2026-01-02T03:04:05.000Z."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/File"
+          }
+        },
+        "reactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReactionSummary"
+          }
+        },
+        "mentions": {
+          "$ref": "#/$defs/Mentions"
+        },
+        "thread": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ThreadSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Present (non-null) only on thread roots."
+        },
+        "integration": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Integration"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only present when sender_kind is integration; null if the webhook no longer exists."
+        },
+        "client_msg_no": {
+          "type": "string",
+          "description": "Only for the sender: in REST responses, and in the message.created frame sent to the sender's own connections (so a client whose HTTP response was lost still matches it to its pending message). Never in other users' frames."
+        }
+      },
+      "required": [
+        "id",
+        "conversation_id",
+        "stream_id",
+        "seq",
+        "kind",
+        "sender_id",
+        "sender_kind",
+        "body",
+        "meta",
+        "broadcast_of",
+        "pinned",
+        "edited_at",
+        "deleted_at",
+        "created_at",
+        "files",
+        "reactions",
+        "mentions",
+        "thread"
+      ]
+    },
+    "Conversation": {
+      "type": "object",
+      "description": "A conversation (same shape as the REST Conversation object; REST responses may carry extra fields such as membership).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "enum": [
+            "public_channel",
+            "private_channel",
+            "dm",
+            "group_dm"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Channels only; null for dm and group_dm."
+        },
+        "topic": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "is_default": {
+          "type": "boolean"
+        },
+        "archived_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "UTC timestamp with millisecond precision, or null."
+        },
+        "member_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "created_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC timestamp with millisecond precision, e.g. 2026-01-02T03:04:05.000Z."
+        },
+        "last_seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "event_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "change_seq": {
+          "type": "integer"
+        },
+        "last_message_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "UTC timestamp with millisecond precision, or null."
+        },
+        "retention_through_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Visible floor: messages with seq at or below it were removed by the retention policy (M15-01). Drop cached copies."
+        },
+        "participant_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 8,
+          "description": "dm and group_dm only."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "name",
+        "topic",
+        "description",
+        "is_default",
+        "archived_at",
+        "member_count",
+        "created_by",
+        "created_at",
+        "last_seq",
+        "event_version",
+        "change_seq",
+        "last_message_at",
+        "retention_through_seq"
+      ]
+    },
+    "Membership": {
+      "type": "object",
+      "description": "The receiving user's membership in a conversation.",
+      "properties": {
+        "role": {
+          "enum": [
+            "member",
+            "manager"
+          ]
+        },
+        "joined_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC timestamp with millisecond precision, e.g. 2026-01-02T03:04:05.000Z."
+        },
+        "left_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "UTC timestamp with millisecond precision, or null."
+        },
+        "last_read_seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notify_level": {
+          "enum": [
+            "default",
+            "all",
+            "mentions",
+            "none"
+          ]
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "starred": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "activated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC timestamp with millisecond precision, e.g. 2026-01-02T03:04:05.000Z."
+        },
+        "unread_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Capped at 100. 0 when the user has left."
+        },
+        "mention_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Capped at 100. 0 when the user has left."
+        },
+        "section_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "My sidebar section for this conversation (M14-07); null = the built-in group."
+        }
+      },
+      "required": [
+        "role",
+        "joined_at",
+        "left_at",
+        "last_read_seq",
+        "notify_level",
+        "muted",
+        "starred",
+        "hidden",
+        "activated_at",
+        "unread_count",
+        "mention_count",
+        "section_id"
+      ]
+    },
+    "HelloFrame": {
+      "type": "object",
+      "description": "First frame after the upgrade succeeds.",
+      "properties": {
+        "type": {
+          "const": "hello"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "connection_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "user_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "server_time": {
+              "type": "string",
+              "format": "date-time",
+              "description": "UTC timestamp with millisecond precision, e.g. 2026-01-02T03:04:05.000Z."
+            },
+            "ping_interval_s": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Send a ping at least this often; the server closes with 4408 after 2x this without any frame."
+            },
+            "protocol_version": {
+              "const": 1
+            },
+            "server_version": {
+              "type": "string",
+              "description": "Server build version ('dev' in development)."
+            }
+          },
+          "required": [
+            "connection_id",
+            "user_id",
+            "server_time",
+            "ping_interval_s",
+            "protocol_version",
+            "server_version"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "PongFrame": {
+      "type": "object",
+      "description": "Reply to ping.",
+      "properties": {
+        "type": {
+          "const": "pong"
+        },
+        "id": {
+          "type": "string",
+          "description": "Copied from the id of the client frame this replies to; empty string when the client frame had no id."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "server_time": {
+              "type": "string",
+              "format": "date-time",
+              "description": "UTC timestamp with millisecond precision, e.g. 2026-01-02T03:04:05.000Z."
+            }
+          },
+          "required": [
+            "server_time"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "AckFrame": {
+      "type": "object",
+      "description": "Reply to subscribe (data.subscribed) or unsubscribe (data.unsubscribed).",
+      "properties": {
+        "type": {
+          "const": "ack"
+        },
+        "id": {
+          "type": "string",
+          "description": "Copied from the id of the client frame this replies to; empty string when the client frame had no id."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "subscribed": {
+              "$ref": "#/$defs/SubscriptionSet"
+            },
+            "unsubscribed": {
+              "$ref": "#/$defs/SubscriptionSet"
+            },
+            "rejected": {
+              "type": "array",
+              "description": "Ids the user may not subscribe to. Always empty for unsubscribe.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "const": "NOT_FOUND"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code"
+                ]
+              }
+            }
+          },
+          "required": [
+            "rejected"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "subscribed"
+              ]
+            },
+            {
+              "required": [
+                "unsubscribed"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "ErrorFrame": {
+      "type": "object",
+      "description": "Error. As a reply to a client frame (unknown type, invalid or too many subscriptions: VALIDATION_FAILED; connection stays open) the id is copied from the request; as a push before a 4401 close (SESSION_EXPIRED) the id is a server event id.",
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "id": {
+          "type": "string",
+          "description": "Request id (reply) or server event id (push)."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "enum": [
+                "VALIDATION_FAILED",
+                "SESSION_EXPIRED"
+              ]
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "MessageCreatedFrame": {
+      "type": "object",
+      "description": "New message. Thread replies carry thread_root_id (equal to message.stream_id).",
+      "properties": {
+        "type": {
+          "const": "message.created"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "$ref": "#/$defs/Message"
+            },
+            "thread_root_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Only for thread replies."
+            }
+          },
+          "required": [
+            "message"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "MessageUpdatedFrame": {
+      "type": "object",
+      "description": "Message edited, pinned or unpinned.",
+      "properties": {
+        "type": {
+          "const": "message.updated"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "$ref": "#/$defs/Message"
+            },
+            "stream_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "event_version": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Version of the message's stream after the change."
+            }
+          },
+          "required": [
+            "message",
+            "stream_id",
+            "event_version"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "MessageDeletedFrame": {
+      "type": "object",
+      "description": "Message deleted.",
+      "properties": {
+        "type": {
+          "const": "message.deleted"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "message_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "conversation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "stream_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "event_version": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "deleted_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "UTC timestamp with millisecond precision, e.g. 2026-01-02T03:04:05.000Z."
+            }
+          },
+          "required": [
+            "message_id",
+            "conversation_id",
+            "stream_id",
+            "event_version",
+            "deleted_at"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "ReactionChangedFrame": {
+      "type": "object",
+      "description": "Reaction added or removed; count is the new total for the emoji.",
+      "properties": {
+        "type": {
+          "const": "reaction.changed"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "message_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "conversation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "stream_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "event_version": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "emoji": {
+              "type": "string"
+            },
+            "user_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "op": {
+              "enum": [
+                "add",
+                "remove"
+              ]
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "message_id",
+            "conversation_id",
+            "stream_id",
+            "event_version",
+            "emoji",
+            "user_id",
+            "op",
+            "count"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "ThreadUpdatedFrame": {
+      "type": "object",
+      "description": "Thread summary changed (sent to the parent conversation's audience).",
+      "properties": {
+        "type": {
+          "const": "thread.updated"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "conversation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "root_message_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "reply_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "last_reply_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "UTC timestamp with millisecond precision, or null."
+            },
+            "participant_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 3
+            },
+            "event_version": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Event version of the parent conversation."
+            }
+          },
+          "required": [
+            "conversation_id",
+            "root_message_id",
+            "reply_count",
+            "last_reply_at",
+            "participant_ids",
+            "event_version"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "ConversationUpdatedFrame": {
+      "type": "object",
+      "description": "Conversation changed (rename, topic, archive, type conversion, member count).",
+      "properties": {
+        "type": {
+          "const": "conversation.updated"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "conversation": {
+              "$ref": "#/$defs/Conversation"
+            }
+          },
+          "required": [
+            "conversation"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "MembershipChangedFrame": {
+      "type": "object",
+      "description": "The receiving user's own membership changed (sent to all of that user's connections).",
+      "properties": {
+        "type": {
+          "const": "membership.changed"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "conversation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "change": {
+              "enum": [
+                "joined",
+                "left",
+                "removed",
+                "role_changed",
+                "settings"
+              ]
+            },
+            "membership": {
+              "$ref": "#/$defs/Membership"
+            },
+            "change_seq": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "conversation_id",
+            "change",
+            "membership",
+            "change_seq"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "ReadUpdatedFrame": {
+      "type": "object",
+      "description": "The receiving user's read position moved (sent to all of that user's connections). Thread read positions carry thread_root_id and mention_count 0.",
+      "properties": {
+        "type": {
+          "const": "read.updated"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "conversation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "thread_root_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Only for thread read positions."
+            },
+            "last_read_seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unread_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "mention_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "conversation_id",
+            "last_read_seq",
+            "unread_count",
+            "mention_count"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "TypingFrame": {
+      "type": "object",
+      "description": "Someone is typing. Not persisted.",
+      "properties": {
+        "type": {
+          "const": "typing"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "conversation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "thread_root_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "user_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "expires_in_ms": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "conversation_id",
+            "thread_root_id",
+            "user_id",
+            "expires_in_ms"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "PresenceFrame": {
+      "type": "object",
+      "description": "Presence of a subscribed user (on change of status, do-not-disturb or custom status, and once per user right after subscribe). Not persisted.",
+      "properties": {
+        "type": {
+          "const": "presence"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "status": {
+              "enum": [
+                "online",
+                "away",
+                "offline"
+              ]
+            },
+            "dnd_active": {
+              "type": "boolean"
+            },
+            "custom_status": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "emoji": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "expires_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "emoji",
+                    "text",
+                    "expires_at"
+                  ]
+                }
+              ],
+              "description": "The user's custom status; null when none is set or it has expired."
+            }
+          },
+          "required": [
+            "user_id",
+            "status",
+            "dnd_active",
+            "custom_status"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "NotifyFrame": {
+      "type": "object",
+      "description": "Show a notification for a new message (online connections of users to notify).",
+      "properties": {
+        "type": {
+          "const": "notify"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "enum": [
+                "mention",
+                "dm",
+                "group_dm",
+                "all",
+                "reminder",
+                "keyword"
+              ],
+              "description": "Why the user is notified. reminder: one of their own reminders went off (M14-05); sent outside do not disturb only. keyword: the message contains one of the user's keywords (M14-07)."
+            },
+            "conversation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "stream_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "message_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sender_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "preview": {
+              "type": "string",
+              "maxLength": 140,
+              "description": "Plain-text preview (at most 140 characters); empty when the workspace hides previews."
+            }
+          },
+          "required": [
+            "reason",
+            "conversation_id",
+            "stream_id",
+            "message_id",
+            "seq",
+            "sender_id",
+            "preview"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "PingFrame": {
+      "type": "object",
+      "description": "Heartbeat. active:true means the user did something since the last ping. Replied with pong.",
+      "properties": {
+        "type": {
+          "const": "ping"
+        },
+        "id": {
+          "type": "string",
+          "description": "Client-chosen id; copied into the reply (pong, ack, error). Optional; replies carry an empty id when omitted."
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "active": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "SubscribeFrame": {
+      "type": "object",
+      "description": "Add temporary subscriptions. Replied with ack (or error).",
+      "properties": {
+        "type": {
+          "const": "subscribe"
+        },
+        "id": {
+          "type": "string",
+          "description": "Client-chosen id; copied into the reply (pong, ack, error). Optional; replies carry an empty id when omitted."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "conversation_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "thread_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "description": "Thread root message ids."
+            },
+            "presence_user_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "description": "All three lists are optional. At most 500 subscriptions per connection."
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    "UnsubscribeFrame": {
+      "type": "object",
+      "description": "Remove temporary subscriptions. Replied with ack.",
+      "properties": {
+        "type": {
+          "const": "unsubscribe"
+        },
+        "id": {
+          "type": "string",
+          "description": "Client-chosen id; copied into the reply (pong, ack, error). Optional; replies carry an empty id when omitted."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "conversation_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "thread_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "description": "Thread root message ids."
+            },
+            "presence_user_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "description": "All three lists are optional. At most 500 subscriptions per connection."
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    "TypingClientFrame": {
+      "type": "object",
+      "description": "I am typing. No reply; ignored unless the sender is a member of a non-archived conversation.",
+      "properties": {
+        "type": {
+          "const": "typing"
+        },
+        "id": {
+          "type": "string",
+          "description": "Client-chosen id; copied into the reply (pong, ack, error). Optional; replies carry an empty id when omitted."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "conversation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "thread_root_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid",
+              "description": "Set when typing in a thread."
+            }
+          },
+          "required": [
+            "conversation_id"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    "SavedUpdatedFrame": {
+      "type": "object",
+      "description": "One of the receiving user's saved messages changed, or its reminder went off or was cancelled (sent only to that user's connections). Carries no content.",
+      "properties": {
+        "type": {
+          "const": "saved.updated"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "message_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "saved": {
+              "type": "boolean",
+              "description": "false when removed from the list."
+            },
+            "done": {
+              "type": "boolean",
+              "description": "true when marked done; always false when saved is false."
+            },
+            "remind_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "The reminder time; null when there is none."
+            },
+            "reminded_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "When the reminder went off; null before that."
+            }
+          },
+          "required": [
+            "message_id",
+            "saved",
+            "done",
+            "remind_at",
+            "reminded_at"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "ServerFrame": {
+      "description": "Any frame the server sends.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/HelloFrame"
+        },
+        {
+          "$ref": "#/$defs/PongFrame"
+        },
+        {
+          "$ref": "#/$defs/AckFrame"
+        },
+        {
+          "$ref": "#/$defs/ErrorFrame"
+        },
+        {
+          "$ref": "#/$defs/MessageCreatedFrame"
+        },
+        {
+          "$ref": "#/$defs/MessageUpdatedFrame"
+        },
+        {
+          "$ref": "#/$defs/MessageDeletedFrame"
+        },
+        {
+          "$ref": "#/$defs/ReactionChangedFrame"
+        },
+        {
+          "$ref": "#/$defs/ThreadUpdatedFrame"
+        },
+        {
+          "$ref": "#/$defs/ConversationUpdatedFrame"
+        },
+        {
+          "$ref": "#/$defs/MembershipChangedFrame"
+        },
+        {
+          "$ref": "#/$defs/ReadUpdatedFrame"
+        },
+        {
+          "$ref": "#/$defs/TypingFrame"
+        },
+        {
+          "$ref": "#/$defs/PresenceFrame"
+        },
+        {
+          "$ref": "#/$defs/NotifyFrame"
+        },
+        {
+          "$ref": "#/$defs/SavedUpdatedFrame"
+        },
+        {
+          "$ref": "#/$defs/DraftUpdatedFrame"
+        },
+        {
+          "$ref": "#/$defs/SidebarUpdatedFrame"
+        },
+        {
+          "$ref": "#/$defs/EmojiChangedFrame"
+        }
+      ]
+    },
+    "ClientFrame": {
+      "description": "Any frame a client may send. Text frames only, at most 8 KiB.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/PingFrame"
+        },
+        {
+          "$ref": "#/$defs/SubscribeFrame"
+        },
+        {
+          "$ref": "#/$defs/UnsubscribeFrame"
+        },
+        {
+          "$ref": "#/$defs/TypingClientFrame"
+        }
+      ]
+    },
+    "ForwardSnapshot": {
+      "type": "object",
+      "description": "Snapshot of a forwarded message (PRD 3.3, OpenAPI ForwardSnapshot). Once the original is deleted only message_id and deleted=true remain.",
+      "required": [
+        "message_id",
+        "deleted"
+      ],
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversation_type": {
+          "type": "string",
+          "enum": [
+            "public_channel",
+            "private_channel",
+            "dm",
+            "group_dm"
+          ]
+        },
+        "conversation_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stream_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "sender_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "sender_kind": {
+          "type": "string",
+          "enum": [
+            "user",
+            "integration",
+            "system"
+          ]
+        },
+        "sender_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "LinkPreview": {
+      "type": "object",
+      "description": "Text preview of a link in the message body (PRD 3.3, OpenAPI LinkPreview). Plain text; no images.",
+      "required": [
+        "url",
+        "title",
+        "description",
+        "site_name"
+      ],
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "site_name": {
+          "type": "string",
+          "maxLength": 80
+        }
+      }
+    },
+    "DraftUpdatedFrame": {
+      "type": "object",
+      "description": "One of the receiving user's drafts was saved or removed, on any of their devices (sent only to that user's connections, including the one that made the change). An empty body means removed.",
+      "properties": {
+        "type": {
+          "const": "draft.updated"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "stream_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "conversation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "root_message_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "body": {
+              "type": "string"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "stream_id",
+            "conversation_id",
+            "root_message_id",
+            "body",
+            "updated_at"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "SidebarUpdatedFrame": {
+      "type": "object",
+      "description": "The receiving user's sidebar sections changed on any of their devices (created, renamed, reordered or deleted); carries the whole list, in order. Sent only to that user's connections.",
+      "properties": {
+        "type": {
+          "const": "sidebar.updated"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "sections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "position"
+                ]
+              }
+            }
+          },
+          "required": [
+            "sections"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    },
+    "EmojiChangedFrame": {
+      "type": "object",
+      "description": "A custom emoji was added or deleted by an admin (M14-02). Sent to every connection. Clients also reload GET /emoji on every sync, so missed events do not matter.",
+      "properties": {
+        "type": {
+          "const": "emoji.changed"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Server-generated event id (UUIDv7). For diagnostics only; not a deduplication key."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "add",
+                "remove"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,32}$"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Image URL for add; null for remove."
+            }
+          },
+          "required": [
+            "op",
+            "name",
+            "url"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ]
+    }
+  }
+}

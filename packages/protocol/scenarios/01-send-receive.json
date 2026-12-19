@@ -1,0 +1,103 @@
+{
+  "name": "01-send-receive",
+  "description": "A message sent over REST is stored with the next seq and pushed to every connected device of every member, including the sender's other devices.",
+  "actors": [
+    "alice",
+    "bob"
+  ],
+  "devices": {
+    "alice.web": "alice",
+    "alice.phone": "alice",
+    "bob.web": "bob"
+  },
+  "steps": [
+    {
+      "op": "create_conversation",
+      "by": "alice.web",
+      "type": "private_channel",
+      "members": [
+        "bob"
+      ],
+      "save": "ch"
+    },
+    {
+      "op": "connect",
+      "device": "alice.phone"
+    },
+    {
+      "op": "connect",
+      "device": "bob.web"
+    },
+    {
+      "op": "send",
+      "device": "alice.web",
+      "conversation": "$ch",
+      "body": "hello",
+      "client_msg_no": "c-1",
+      "expect": {
+        "status": 201,
+        "match": {
+          "message.seq": 1,
+          "message.body": "hello",
+          "message.client_msg_no": "c-1"
+        }
+      },
+      "save": "m1"
+    },
+    {
+      "op": "expect_event",
+      "device": "bob.web",
+      "type": "message.created",
+      "match": {
+        "data.message.id": "$m1.message.id",
+        "data.message.seq": 1,
+        "data.message.conversation_id": "$ch"
+      }
+    },
+    {
+      "op": "expect_event",
+      "device": "alice.phone",
+      "type": "message.created",
+      "match": {
+        "data.message.id": "$m1.message.id"
+      }
+    },
+    {
+      "op": "send",
+      "device": "bob.web",
+      "conversation": "$ch",
+      "body": "hi back",
+      "client_msg_no": "c-2",
+      "expect": {
+        "status": 201,
+        "match": {
+          "message.seq": 2
+        }
+      }
+    },
+    {
+      "op": "expect_event",
+      "device": "alice.phone",
+      "type": "message.created",
+      "match": {
+        "data.message.seq": 2,
+        "data.message.body": "hi back"
+      }
+    },
+    {
+      "op": "messages",
+      "device": "bob.web",
+      "conversation": "$ch",
+      "query": {
+        "after_seq": 0
+      },
+      "expect": {
+        "seqs": [
+          1,
+          2
+        ],
+        "has_more": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,398 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Theme file",
+  "$id": "theme.schema.json",
+  "type": "object",
+  "required": [
+    "id",
+    "name"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,29}$"
+    },
+    "name": {
+      "type": "object",
+      "required": [
+        "en"
+      ],
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "radius": {
+      "type": "object",
+      "required": [
+        "sm",
+        "lg"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sm": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "lg": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32
+        }
+      }
+    },
+    "avatar": {
+      "enum": [
+        "rounded",
+        "circle"
+      ]
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "density": {
+          "enum": [
+            "comfortable",
+            "compact"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        }
+      }
+    },
+    "light": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surface-2": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text-mute": {
+          "type": "string",
+          "minLength": 1
+        },
+        "border": {
+          "type": "string",
+          "minLength": 1
+        },
+        "border-strong": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1
+        },
+        "on-brand": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brand-soft": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brand-text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "link": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mention-bg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mention-text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "highlight": {
+          "type": "string",
+          "minLength": 1
+        },
+        "badge": {
+          "type": "string",
+          "minLength": 1
+        },
+        "on-badge": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ok": {
+          "type": "string",
+          "minLength": 1
+        },
+        "warn": {
+          "type": "string",
+          "minLength": 1
+        },
+        "danger": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code-bg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code-text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rail-bg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-bg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-border": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-surface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-mute": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-strong": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-selected": {
+          "type": "string",
+          "minLength": 1
+        },
+        "canvas": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-hover": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-accent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mention-bar": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "dark": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surface-2": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text-mute": {
+          "type": "string",
+          "minLength": 1
+        },
+        "border": {
+          "type": "string",
+          "minLength": 1
+        },
+        "border-strong": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1
+        },
+        "on-brand": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brand-soft": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brand-text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "link": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mention-bg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mention-text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "highlight": {
+          "type": "string",
+          "minLength": 1
+        },
+        "badge": {
+          "type": "string",
+          "minLength": 1
+        },
+        "on-badge": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ok": {
+          "type": "string",
+          "minLength": 1
+        },
+        "warn": {
+          "type": "string",
+          "minLength": 1
+        },
+        "danger": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code-bg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code-text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rail-bg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-bg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-border": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-surface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-mute": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-strong": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-selected": {
+          "type": "string",
+          "minLength": 1
+        },
+        "canvas": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-hover": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side-accent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mention-bar": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "density": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "comfortable": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "fs-body",
+              "fs-small",
+              "row-h",
+              "msg-gap",
+              "avatar-msg",
+              "pad-x"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?px$"
+          }
+        },
+        "compact": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "fs-body",
+              "fs-small",
+              "row-h",
+              "msg-gap",
+              "avatar-msg",
+              "pad-x"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?px$"
+          }
+        }
+      }
+    }
+  }
+}

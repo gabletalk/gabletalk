@@ -1,0 +1,27 @@
+{
+  "name": "09-retention",
+  "description": "A retention sweep deletes expired messages for good and moves the conversation's visible floor (retention_through_seq). Online members get conversation.updated with the new floor; history never returns anything at or below it; incremental sync carries the floor to devices that were offline, which then drop their cached copies.",
+  "actors": ["alice", "bob"],
+  "devices": { "alice.web": "alice", "bob.web": "bob", "bob.phone": "bob" },
+  "steps": [
+    { "op": "create_conversation", "by": "alice.web", "type": "private_channel", "members": ["bob"], "save": "c" },
+    { "op": "send", "device": "alice.web", "conversation": "$c", "body": "old one", "client_msg_no": "r-1", "save": "m1" },
+    { "op": "send", "device": "alice.web", "conversation": "$c", "body": "old two", "client_msg_no": "r-2", "save": "m2" },
+    { "op": "send", "device": "alice.web", "conversation": "$c", "body": "recent", "client_msg_no": "r-3", "save": "m3" },
+    { "op": "sync_conversations", "device": "bob.phone", "cursor": 0, "save": "before" },
+    { "op": "connect", "device": "bob.web" },
+    { "op": "age", "messages": ["$m1.message.id", "$m2.message.id"], "days": 40 },
+    { "op": "retention_sweep", "conversation": "$c", "keep_days": 30 },
+    {
+      "op": "expect_event", "device": "bob.web", "type": "conversation.updated",
+      "match": { "data.conversation.id": "$c", "data.conversation.retention_through_seq": 2 }
+    },
+    { "op": "messages", "device": "bob.web", "conversation": "$c", "query": { "limit": 50 }, "expect": { "seqs": [3], "has_more": false } },
+    { "op": "messages", "device": "bob.web", "conversation": "$c", "query": { "after_seq": 0, "limit": 50 }, "expect": { "seqs": [3] } },
+    { "op": "messages", "device": "bob.web", "conversation": "$c", "query": { "before_seq": 3, "limit": 50 }, "expect": { "seqs": [], "has_more": false } },
+    {
+      "op": "sync_conversations", "device": "bob.phone", "cursor": "$before.next_cursor",
+      "expect": { "includes": { "$c": { "conversation.retention_through_seq": 2, "last_message.id": "$m3.message.id" } } }
+    }
+  ]
+}

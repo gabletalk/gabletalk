@@ -1,0 +1,5 @@
+# Rendered by install.sh; contain site-specific values or secrets.
+/Caddyfile
+/data/
+# TLS_MODE=files: your private key; TLS_MODE=internal: the exported root certificate.
+/certs/

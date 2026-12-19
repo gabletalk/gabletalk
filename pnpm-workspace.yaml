@@ -1,0 +1,8 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "scripts/*"
+  - "e2e"
+onlyBuiltDependencies:
+  - electron
+  - esbuild

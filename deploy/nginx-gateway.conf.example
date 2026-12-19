@@ -1,0 +1,52 @@
+# Sample nginx server block for TLS_MODE=proxy: nginx terminates HTTPS and forwards plain HTTP to
+# Caddy, which forwards to the app. Copy it into your nginx configuration (for example
+# /etc/nginx/conf.d/chat.conf), replace the values marked CHANGE, then `nginx -t && nginx -s reload`.
+#
+# Tested with nginx 1.30 against this stack: sign-in, file uploads, the WebSocket connection and
+# the client address in the audit log. See docs/buyer/configuration.md, "Domain and HTTPS".
+
+# WebSocket: pass the Upgrade header on, and close the upstream connection otherwise.
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name chat.example.com;                       # CHANGE: APP_DOMAIN in .env
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name chat.example.com;                       # CHANGE: APP_DOMAIN in .env
+
+    ssl_certificate     /etc/nginx/certs/chat.crt;      # CHANGE: certificate with its intermediates
+    ssl_certificate_key /etc/nginx/certs/chat.key;      # CHANGE
+
+    # At least UPLOAD_MAX_MB in .env (Caddy refuses larger uploads anyway).
+    client_max_body_size 100m;
+
+    location / {
+        # CHANGE: HTTP_PUBLISH in .env. 127.0.0.1:8081 when nginx runs on the same server;
+        # otherwise that server's address, and HTTP_PUBLISH=8081 (firewalled to this gateway only).
+        proxy_pass http://127.0.0.1:8081;
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        # Replace, not append: Caddy takes the client's address from here, and only from the
+        # addresses in TRUSTED_PROXIES.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+
+        # The WebSocket stays open; there is traffic on it every 25 seconds, well within this.
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+        # Stream responses and uploads instead of holding them in nginx.
+        proxy_buffering off;
+        proxy_request_buffering off;
+    }
+}

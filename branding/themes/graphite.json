@@ -1,0 +1,18 @@
+{
+  "$schema": "../theme.schema.json",
+  "id": "graphite",
+  "name": { "en": "Graphite", "zh-Hans": "石墨" },
+  "radius": { "sm": 8, "lg": 12 },
+  "avatar": "rounded",
+  "defaults": { "density": "comfortable", "mode": "light" },
+  "light": {
+    "side-accent": "brand(400)",
+    "rail-bg": "#16191D", "side-bg": "#1F2329", "side-border": "#2B3037", "side-surface": "#2B3037",
+    "side-text": "#B6BCC5", "side-mute": "#8A919B", "side-strong": "#FFFFFF", "side-selected": "mix(brand, side-bg, 55)"
+  },
+  "dark": {
+    "side-accent": "brand(400)",
+    "rail-bg": "#0C0E11", "side-bg": "#14171B", "side-border": "#22262C", "side-surface": "#22262C",
+    "side-text": "#AAB1BB", "side-mute": "#7C838D", "side-strong": "#FFFFFF", "side-selected": "mix(brand, side-bg, 45)"
+  }
+}

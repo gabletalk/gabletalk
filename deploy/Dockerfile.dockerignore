@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/coverage
+.git
+.env
+.env.*
+!.env.example
+server/bin
+apps/desktop/out
+deploy/data
+deploy/Caddyfile
+backups
