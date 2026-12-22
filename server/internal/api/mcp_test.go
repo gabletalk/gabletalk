@@ -438,9 +438,17 @@ func TestMCPTools(t *testing.T) {
 	if !found {
 		t.Fatalf("list_conversations: %v", res)
 	}
+	data := pngBytes()
+	fid := str(upload(t, w.a, "pic.png", "", data).Body, "id")
+	w.a.mustOK("POST", "/api/v1/conversations/"+w.pub+"/messages", map[string]any{"client_msg_no": uniq("f"), "body": "see", "file_ids": []string{fid}}, 201)
 	res = mustTool(t, sess, "get_messages", map[string]any{"conversation_id": w.pub})
-	if len(list(res, "messages")) == 0 || str(res, "conversation", "id") != w.pub {
+	msgs := list(res, "messages")
+	if len(msgs) == 0 || str(res, "conversation", "id") != w.pub {
 		t.Fatalf("get_messages: %v", res)
+	}
+	files := list(msgs[len(msgs)-1], "files")
+	if len(files) != 1 || str(files[0], "name") != "pic.png" || num(files[0], "size") != int64(len(data)) {
+		t.Fatalf("get_messages files: %v", msgs[len(msgs)-1])
 	}
 	res = mustTool(t, sess, "get_thread", map[string]any{"message_id": w.pubMsg})
 	if len(list(res, "replies")) != 1 {

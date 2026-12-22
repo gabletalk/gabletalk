@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -18,14 +19,27 @@ import (
 const visibleSQL = `(SELECT conversation_id FROM conversation_members WHERE user_id=$1 AND left_at IS NULL
 	UNION SELECT id FROM conversations WHERE type='public_channel' AND $2::boolean)`
 
+// errQueryTooShort answers a search term searchTermLongEnough refuses.
+var errQueryTooShort = httpx.E(400, "QUERY_TOO_SHORT", "search term must be at least 2 characters, or 1 Chinese, Japanese or Korean character")
+
+// searchTermLongEnough reports whether a trimmed search term is long enough: 2 characters, or a single
+// Chinese, Japanese or Korean character, which is a word on its own in those languages.
+func searchTermLongEnough(term string) bool {
+	rs := []rune(term)
+	if len(rs) >= 2 {
+		return true
+	}
+	return len(rs) == 1 && unicode.In(rs[0], unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul)
+}
+
 func (s *Server) hSearchMessages(w http.ResponseWriter, r *http.Request, p *Principal) error {
 	if err := s.limitHit(w, "search:"+p.UserID.String(), 120, time.Minute); err != nil {
 		return err
 	}
 	q := r.URL.Query()
 	term := strings.TrimSpace(q.Get("q"))
-	if len([]rune(term)) < 2 {
-		return httpx.E(400, "QUERY_TOO_SHORT", "search term must be at least 2 characters")
+	if !searchTermLongEnough(term) {
+		return errQueryTooShort
 	}
 	limit, err := queryLimit(r, 30, 100)
 	if err != nil {
@@ -138,8 +152,8 @@ func (s *Server) hSearchFiles(w http.ResponseWriter, r *http.Request, p *Princip
 	}
 	q := r.URL.Query()
 	term := strings.TrimSpace(q.Get("q"))
-	if len([]rune(term)) < 2 {
-		return httpx.E(400, "QUERY_TOO_SHORT", "search term must be at least 2 characters")
+	if !searchTermLongEnough(term) {
+		return errQueryTooShort
 	}
 	limit, err := queryLimit(r, 30, 100)
 	if err != nil {

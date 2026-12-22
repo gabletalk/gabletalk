@@ -522,7 +522,7 @@ func (s *Server) compactMessages(ctx context.Context, items []any) []map[string]
 		var files []map[string]any
 		for _, f := range asList(m["files"]) {
 			fm := asMap(f)
-			files = append(files, map[string]any{"name": fm["name"], "size": fm["size"]})
+			files = append(files, map[string]any{"name": fm["name"], "size": fm["size_bytes"]})
 		}
 		if files != nil {
 			c["files"] = files
@@ -557,7 +557,7 @@ var coreMCPTools = []*MCPTool{
 		Name: "search_messages", Title: "Search messages",
 		Description: "Full-text search over the messages the employee can read, newest first. Filter by conversation, sender or time.",
 		Input: schema([]string{"query"}, map[string]any{
-			"query":           strProp("Words to search for (at least 2 characters)."),
+			"query":           strProp("Words to search for: at least 2 characters, or 1 Chinese, Japanese or Korean character."),
 			"conversation_id": strProp("Only this conversation."),
 			"from_user_id":    strProp("Only messages from this person (an id from find_users)."),
 			"after":           strProp("Only messages created after this time (RFC 3339)."),

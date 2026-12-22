@@ -85,7 +85,7 @@
  "err.NETWORK": "无法连接服务器，请检查网络。",
  "err.VALIDATION_FAILED": "部分信息不符合要求。",
  "err.INVALID_CURSOR": "列表已过期，请重新加载。",
- "err.QUERY_TOO_SHORT": "至少输入 2 个字符。",
+ "err.QUERY_TOO_SHORT": "至少输入 2 个字符；中文、日文、韩文可以只输 1 个字。",
  "err.PASSWORD_POLICY_VIOLATION": "密码不符合密码策略。",
  "err.THREAD_NESTING_NOT_ALLOWED": "线程里不能再开线程。",
  "err.GROUP_TOO_LARGE": "群聊人数过多。",

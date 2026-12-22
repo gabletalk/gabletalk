@@ -42,8 +42,14 @@ Format: one `## <version>` section per release, newest first, with any of these 
   Backups have the same format as the Docker installation's, so either can restore the other's. See
   docs/buyer/bare-metal.md.
 
+### Changed
+
+- Search takes a single Chinese, Japanese or Korean character as a search term; other terms still need
+  at least 2 characters. This applies to message and file search in all apps and to AI apps.
+
 ### Fixed
 
+- AI apps (MCP): messages with attachments now report each file's size (it was always empty).
 - The deployment scripts no longer misread a port as free, or PostgreSQL as stopped, when `grep -q`
   ended a pipe early under `pipefail`.
 - `deploy/scripts/backup.sh` failed on Linux when run by a user other than root (for example from that

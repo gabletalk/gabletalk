@@ -4505,7 +4505,7 @@ paths:
         - name: q
           in: query
           required: true
-          schema: {type: string, description: "At least 2 characters after trimming."}
+          schema: {type: string, description: "At least 2 characters after trimming, or 1 Chinese, Japanese or Korean character."}
         - name: in
           in: query
           description: "Conversation id; may be repeated."
@@ -4577,7 +4577,7 @@ paths:
         - name: q
           in: query
           required: true
-          schema: {type: string, description: "At least 2 characters after trimming."}
+          schema: {type: string, description: "At least 2 characters after trimming, or 1 Chinese, Japanese or Korean character."}
         - name: in
           in: query
           description: "Conversation id; may be repeated."

@@ -12,6 +12,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -507,6 +508,15 @@ func TestSearchPermissionFilter(t *testing.T) {
 	}
 	if r := c.do("GET", "/api/v1/search/messages?q=a", nil); errCode(r) != "QUERY_TOO_SHORT" {
 		t.Fatalf("short: %s", r.Raw)
+	}
+	// a single Chinese character is a word: it is searched, by substring
+	han := string([]rune{0x4e00 + rune(time.Now().UnixNano()%20000)})
+	a.send(pub, "order "+han+" "+uniq("han"))
+	if hits := list(a.mustOK("GET", "/api/v1/search/messages?q="+url.QueryEscape(han), nil, 200).Body, "items"); len(hits) == 0 {
+		t.Fatal("single Han character found nothing")
+	}
+	if r := c.do("GET", "/api/v1/search/files?q=x", nil); errCode(r) != "QUERY_TOO_SHORT" {
+		t.Fatalf("short file search: %s", r.Raw)
 	}
 	// % and _ are escaped
 	if len(list(c.mustOK("GET", "/api/v1/search/messages?q=%25%25", nil, 200).Body, "items")) != 0 {

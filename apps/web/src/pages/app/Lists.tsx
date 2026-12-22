@@ -17,6 +17,12 @@ import { SplitLayout } from './Split';
 import { ThreadPanel } from './ThreadPanel';
 import { ReminderDialog, reminderMenu, reminderText } from './reminders';
 
+/** A search term is long enough at 2 characters, or 1 Chinese, Japanese or Korean character (the server's rule). */
+export function searchable(q: string): boolean {
+  const cs = [...q.trim()];
+  return cs.length >= 2 || (cs.length === 1 && /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(cs[0]));
+}
+
 export function PageFrame({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
   return (
     <div className="center">
@@ -375,7 +381,7 @@ export function SearchView() {
   const reqId = useRef(0);
   const run = (cursor?: string) => {
     const my = ++reqId.current;
-    if (q.trim().length < 2) { setHits([]); setMore(null); setState({ loading: false, error: null }); return; }
+    if (!searchable(q)) { setHits([]); setMore(null); setState({ loading: false, error: null }); return; }
     setState({ loading: true, error: null });
     api.search.messages({ q: q.trim(), in: inConv ? [inConv] : undefined, from: from || undefined, has_file: hasFile || undefined, created_after: after ? new Date(after).toISOString() : undefined, created_before: before ? new Date(before).toISOString() : undefined, cursor, limit: 25 })
       .then((r) => { if (my !== reqId.current) return; setHits((h) => (cursor ? [...h, ...r.items] : r.items)); setMore(r.has_more ? r.next_cursor : null); setState({ loading: false, error: null }); },
@@ -406,7 +412,7 @@ export function SearchView() {
           <div className="check-row"><input id="s-f" type="checkbox" checked={hasFile} onChange={(e) => set('file', e.target.checked ? '1' : '')} /><label htmlFor="s-f">{tt('search.hasFile')}</label></div>
         </div>
       )}
-      {offline ? <EmptyState icon={<Illustration name="offline" />} title={tt('search.offline')} /> : q.trim().length < 2 ? (
+      {offline ? <EmptyState icon={<Illustration name="offline" />} title={tt('search.offline')} /> : !searchable(q) ? (
         <EmptyState icon={<Illustration name="search" />} title={tt('search.start')} text={tt('search.tips')} />
       ) : state.error ? <ErrorBox text={errorText(tt, state.error)} onRetry={() => run()} /> : state.loading && !hits.length ? <Skeleton rows={6} h={48} /> : !hits.length ? (
         <EmptyState icon={<Illustration name="search" />} title={tt('search.none')} text={tt('search.tips')} />

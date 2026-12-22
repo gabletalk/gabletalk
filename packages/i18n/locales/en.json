@@ -85,7 +85,7 @@
  "err.NETWORK": "Can't reach the server. Check your connection.",
  "err.VALIDATION_FAILED": "Some of the information isn't valid.",
  "err.INVALID_CURSOR": "The list is out of date. Reload it.",
- "err.QUERY_TOO_SHORT": "Type at least 2 characters.",
+ "err.QUERY_TOO_SHORT": "Type at least 2 characters, or 1 Chinese, Japanese or Korean character.",
  "err.PASSWORD_POLICY_VIOLATION": "That password doesn't meet the password policy.",
  "err.THREAD_NESTING_NOT_ALLOWED": "You can't start a thread inside a thread.",
  "err.GROUP_TOO_LARGE": "That group is too large.",
