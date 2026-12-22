@@ -18,6 +18,10 @@ your own name and logo.
   S3-compatible storage.
 - **Admin console**: members and invitations, guests, channels, workspace settings, message
   retention, custom emoji, webhooks, bots and an audit log.
+- **AI apps (MCP)**: employees can connect AI assistants and coding tools that support the Model
+  Context Protocol, which then search, read and send messages for them. Off until the owner turns it
+  on; an app sees only what its employee can see, and the owner can limit apps to reading, or to
+  public channels.
 - **Security and privacy**: two-factor sign-in; admins cannot read direct messages or private
   channels they are not in.
 - **Your brand**: product name, logo and colours from one file; light and dark themes; English
