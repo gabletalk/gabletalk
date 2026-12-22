@@ -304,6 +304,8 @@ type sendIn struct {
 	// stored in messages.meta. No mentions, notifications or bot events.
 	System bool
 	Meta   map[string]any
+	// Via marks a message sent by an AI app on the sender's behalf: meta.via = {kind, name}.
+	Via string
 }
 
 type sendOut struct {
@@ -348,6 +350,12 @@ func (s *Server) sendMessage(ctx context.Context, in sendIn) (*sendOut, error) {
 		meta = b
 	} else if in.Forward != nil {
 		b, err := json.Marshal(map[string]any{"forward": in.Forward})
+		if err != nil {
+			return nil, err
+		}
+		meta = b
+	} else if in.Via != "" {
+		b, err := json.Marshal(map[string]any{"via": map[string]any{"kind": "ai_app", "name": in.Via}})
 		if err != nil {
 			return nil, err
 		}
@@ -838,7 +846,7 @@ func (s *Server) hSendMessage(w http.ResponseWriter, r *http.Request, p *Princip
 		return err
 	}
 	out, err := s.sendMessage(r.Context(), sendIn{Conv: a.conv, SenderUser: &p.UserID, SenderRole: p.Role, SenderManager: a.isManager(),
-		ClientMsgNo: in.ClientMsgNo, Body: in.Body, FileIDs: in.FileIDs, ConfirmMentionAll: in.ConfirmMentionAll, ParseMentions: true})
+		ClientMsgNo: in.ClientMsgNo, Body: in.Body, FileIDs: in.FileIDs, ConfirmMentionAll: in.ConfirmMentionAll, ParseMentions: true, Via: p.Via})
 	if err != nil {
 		return err
 	}

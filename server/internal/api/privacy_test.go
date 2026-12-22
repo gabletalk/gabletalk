@@ -226,7 +226,11 @@ var feedGETs = map[string]feedRoute{
 		}
 		return out
 	}, memberFeed: true, want: 200},
-	"/api/v1/search/files": {paths: func(f *privFixture) []string { return []string{"/api/v1/search/files?q=" + f.secret} }, memberFeed: true, want: 200},
+	"/api/v1/search/files":        {paths: func(f *privFixture) []string { return []string{"/api/v1/search/files?q=" + f.secret} }, memberFeed: true, want: 200},
+	"/api/v1/me/ai-apps":          {paths: func(*privFixture) []string { return []string{"/api/v1/me/ai-apps"} }, memberFeed: true},
+	"/api/v1/me/ai-apps/calls":    {paths: func(*privFixture) []string { return []string{"/api/v1/me/ai-apps/calls"} }, memberFeed: true},
+	"/api/v1/admin/ai-apps":       {paths: func(*privFixture) []string { return []string{"/api/v1/admin/ai-apps"} }, memberFeed: true},
+	"/api/v1/admin/ai-apps/calls": {paths: func(*privFixture) []string { return []string{"/api/v1/admin/ai-apps/calls"} }, memberFeed: true},
 	"/api/v1/search/quick": {paths: func(f *privFixture) []string {
 		return []string{"/api/v1/search/quick?q=" + f.privName, "/api/v1/search/quick?q=" + f.secret}
 	}, memberFeed: true, want: 200},
@@ -235,6 +239,13 @@ var feedGETs = map[string]feedRoute{
 // otherGETs are checked by dedicated tests.
 var otherGETs = map[string]string{
 	"/ws": "WebSocket: TestPrivacyWebSocket",
+	// MCP service: every tool is run by non-members in TestMCPPrivacyBoundary
+	"/mcp":             "MCP endpoint: TestMCPPrivacyBoundary",
+	"/oauth/authorize": "redirects only; TestOAuthFlow",
+	"/.well-known/oauth-authorization-server":   "public metadata; TestOAuthFlow",
+	"/.well-known/oauth-protected-resource":     "public metadata; TestOAuthFlow",
+	"/.well-known/oauth-protected-resource/mcp": "public metadata; TestOAuthFlow",
+	"/api/v1/oauth/requests/{id}":               "an authorization request, not content; TestOAuthFlow",
 }
 
 // privateMutations: non-GET routes that act on private content. Non-members
@@ -326,6 +337,18 @@ var adminChannelOps = map[string]bool{
 
 // otherMutations do not take an id of private content; the reason says why.
 var otherMutations = map[string]string{
+	"POST /mcp":                                           "bearer token of an AI app; every tool is covered by TestMCPPrivacyBoundary",
+	"POST /oauth/token":                                   "OAuth; TestOAuthFlow",
+	"POST /oauth/revoke":                                  "OAuth; TestOAuthFlow",
+	"POST /oauth/register":                                "OAuth; TestOAuthFlow",
+	"POST /api/v1/oauth/requests/{id}/approve":            "an authorization request, not content; TestOAuthFlow",
+	"POST /api/v1/oauth/requests/{id}/deny":               "an authorization request, not content; TestOAuthFlow",
+	"DELETE /api/v1/me/ai-apps/{id}":                      "own grant only; TestOAuthFlow",
+	"POST /api/v1/me/personal-tokens":                     "no private id; TestPersonalTokens",
+	"DELETE /api/v1/me/personal-tokens/{id}":              "own token only; TestPersonalTokens",
+	"POST /api/v1/admin/ai-apps":                          "owner adds a client; TestMCPClientsAdmin",
+	"PATCH /api/v1/admin/ai-apps/{id}":                    "a client, not content; TestMCPClientsAdmin",
+	"DELETE /api/v1/admin/ai-apps/{id}":                   "a client, not content; TestMCPClientsAdmin",
 	"POST /hooks/{token}":                                 "webhook token, not a user session; covered by TestWebhookIdempotencyAndPosting",
 	"POST /api/v1/auth/login":                             "no private id",
 	"POST /api/v1/auth/login/totp":                        "no private id",

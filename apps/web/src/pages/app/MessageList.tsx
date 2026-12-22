@@ -1,4 +1,4 @@
-import { type Message, type PendingMessage, type SavedReminder, forwardOf } from '@app/client-sdk';
+import { type Message, type PendingMessage, type SavedReminder, forwardOf, sentViaOf } from '@app/client-sdk';
 import { LinkPreviews } from './LinkPreviews';
 import { GuestTag } from '../../components/GuestTag';
 import { useUserVersion } from '../../lib/users';
@@ -340,6 +340,7 @@ export function MessageItem({ m, grouped, selfId, tz, actions, highlight, flash,
         ) : (
           <>
             {m.body && <MessageBody m={m} selfId={selfId} edited={!!m.edited_at} />}
+            {sentViaOf(m) && <div className="sent-via">{tt('msg.sentVia', { name: sentViaOf(m)! })}</div>}
             {slots.map((x, i) => x.below ? <Fragment key={i}>{x.below}</Fragment> : null)}
             <LinkPreviews m={m} />
             {fwd ? <ForwardCard f={fwd} files={m.files} selfId={selfId} tz={tz} /> : <Attachments files={m.files} />}

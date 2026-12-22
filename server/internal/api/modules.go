@@ -52,6 +52,9 @@ type Module struct {
 	// Commands adds subcommands to the app binary: `app <Name> <args...>`. The core's own
 	// commands (serve, migrate, admin, ...) take precedence over a module's of the same name.
 	Commands []Command
+	// MCPTools adds tools to the MCP service (/mcp). They run as the employee
+	// whose AI app calls them; a name used by a core tool or another module fails startup.
+	MCPTools []*MCPTool
 }
 
 // Command is one subcommand a module adds to the app binary. Run gets a server set up
@@ -130,6 +133,9 @@ func RegisterModule(m Module) {
 		}
 	}
 	if err := checkCommands(append(append([]Module(nil), modules...), m)); err != nil {
+		panic("api: " + err.Error())
+	}
+	if err := checkMCPTools(append(append([]Module(nil), modules...), m)); err != nil {
 		panic("api: " + err.Error())
 	}
 	modules = append(modules, m)
@@ -287,4 +293,24 @@ func (s *Server) moduleNotified(ctx context.Context, n NotifiedMessage) {
 			m.Notified(s, ctx, n)
 		}
 	}
+}
+
+// checkMCPTools refuses a tool name used twice (core tools included) or a tool without a handler.
+func checkMCPTools(mods []Module) error {
+	seen := map[string]string{}
+	for _, t := range coreMCPTools {
+		seen[t.Name] = "core"
+	}
+	for _, m := range mods {
+		for _, t := range m.MCPTools {
+			if t == nil || t.Name == "" || t.Call == nil || t.Input == nil {
+				return fmt.Errorf("module %s: MCP tool without name, input schema or handler", m.Name)
+			}
+			if by, ok := seen[t.Name]; ok {
+				return fmt.Errorf("module %s: MCP tool %q is already defined by %s", m.Name, t.Name, by)
+			}
+			seen[t.Name] = m.Name
+		}
+	}
+	return nil
 }

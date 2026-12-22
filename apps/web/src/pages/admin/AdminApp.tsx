@@ -4,6 +4,7 @@ import { Icon, type IconName } from '../../components/Icon';
 import { EmptyState } from '../../components/ui';
 import { useT } from '../../i18n';
 import { useApp } from '../../lib/app';
+import { AIAppsPage } from './AIApps';
 import { Audit } from './Audit';
 import { BotsPage } from './Bots';
 import { Channels } from './Channels';
@@ -33,7 +34,7 @@ export default function AdminApp() {
     ...(isOwner ? [['services', 'svc.title', 'hard-drive-3'] as [string, string, IconName]] : []),
     // Message retention deletes content for good: owner only, like the API.
     ...(isOwner ? [['retention', 'retention.title', 'history'] as [string, string, IconName]] : []),
-    ['emoji', 'emoji.title', 'emoji-sticker'], ['webhooks', 'admin.webhooks', 'plug'], ['bots', 'bots.title', 'robot-2'],
+    ['emoji', 'emoji.title', 'emoji-sticker'], ['webhooks', 'admin.webhooks', 'plug'], ['bots', 'bots.title', 'robot-2'], ['ai-apps', 'mcp.adminTitle', 'link'],
     // pages of optional modules
     ...modulePages.map((m) => [m.path, m.title, m.icon] as [string, string, IconName]),
     ['audit', 'admin.audit', 'file-list-3'],
@@ -66,6 +67,7 @@ export default function AdminApp() {
           <Route path="emoji" element={<CustomEmojiPage />} />
           <Route path="webhooks" element={<Webhooks />} />
           <Route path="bots" element={<BotsPage />} />
+          <Route path="ai-apps" element={<AIAppsPage />} />
           <Route path="audit" element={<Audit />} />
           {modulePages.map((m) => <Route key={m.path} path={m.path} element={<m.component />} />)}
           <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />

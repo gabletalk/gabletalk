@@ -553,6 +553,7 @@ func (s *Server) cleanup(ctx context.Context) {
 	run(`DELETE FROM jobs WHERE state='done' AND created_at < now() - interval '2 days'`)
 	run(`DELETE FROM password_resets WHERE expires_at < now() - interval '7 days'`)
 	run(`DELETE FROM link_previews WHERE fetched_at < now() - interval '7 days'`)
+	s.mcpCleanup(run)
 	rows, err := s.pool.Query(ctx, `UPDATE files SET status='deleted' WHERE id IN (
 		SELECT f.id FROM files f WHERE (f.status='pending' AND f.created_at < now() - interval '24 hours')
 		   OR (f.status='attached' AND f.purpose='attachment' AND f.attached_at < now() - interval '1 hour'

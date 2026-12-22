@@ -14,6 +14,7 @@ import { notificationsSupported } from '../../lib/notifications';
 import { getOpenAtLogin, setOpenAtLogin } from '../../lib/desktop';
 import { dateTime } from '../../lib/time';
 import { LICENSES } from '../../lib/licenses';
+import { AIAppsSettings, MCPPrivacyNote, mcpAvailable } from './AIApps';
 
 function Section({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return <section className="fcard"><h2>{title}</h2>{desc && <p className="fdesc">{desc}</p>}{children}</section>;
@@ -333,6 +334,7 @@ export function PrivacyPage() {
     <div className="center"><header className="chead"><Button variant="ghost" onClick={() => nav(-1)}>{tt('common.back')}</Button><h1>{tt('legal.privacyTitle')}</h1></header>
       <div className="page"><div className="page-inner"><p>{tt('legal.privacy1')}</p><p>{tt('legal.privacy2')}</p><p>{tt('legal.privacy3')}</p>
         <p>{days === null ? tt('legal.privacyRetentionForever') : tt('legal.privacyRetention', { count: days })}</p>
+        <MCPPrivacyNote />
         {workspace.privacy_notice_url && <p><a href={workspace.privacy_notice_url} target="_blank" rel="noopener noreferrer">{tt('legal.privacyNotice')}</a></p>}</div></div></div>
   );
 }
@@ -353,15 +355,19 @@ const TABS: Array<[string, string, IconName, () => ReactNode]> = [
   ['security', 'set.security', 'shield-keyhole', () => <><Password /><TwoFactor /><Sessions /></>],
   ['appearance', 'set.appearance', 'palette', () => <Appearance />],
   ['notifications', 'set.notifications', 'notification-3', () => <Notifications />],
+  ['ai-apps', 'set.aiApps', 'link', () => <AIAppsSettings />],
   ['shortcuts', 'shortcuts.title', 'keyboard', () => <Shortcuts />],
   ['about', 'set.about', 'information', () => <About />],
 ];
-const GROUPS: Array<[string, string[]]> = [['set.groupAccount', ['profile', 'security']], ['set.groupPrefs', ['appearance', 'notifications', 'shortcuts', 'about']]];
+const GROUPS: Array<[string, string[]]> = [['set.groupAccount', ['profile', 'security']], ['set.groupPrefs', ['appearance', 'notifications', 'ai-apps', 'shortcuts', 'about']]];
 
 export function SettingsPage() {
   const tt = useT();
   const { tab = 'profile' } = useParams();
-  const cur = TABS.find((x) => x[0] === tab) ?? TABS[0];
+  const { workspace, isGuest } = useApp();
+  // the AI apps tab only while the owner allows them
+  const tabs = mcpAvailable(workspace, isGuest) ? TABS : TABS.filter((x) => x[0] !== 'ai-apps');
+  const cur = tabs.find((x) => x[0] === tab) ?? tabs[0];
   return (
     <div className="center set-wrap">
       <nav className="set-nav" aria-label={tt('rail.settings')}>
@@ -369,7 +375,7 @@ export function SettingsPage() {
         {GROUPS.map(([g, keys]) => (
           <div key={g} className="set-grp">
             <div className="grp">{tt(g)}</div>
-            {TABS.filter((x) => keys.includes(x[0])).map(([k, l, icon]) => (
+            {tabs.filter((x) => keys.includes(x[0])).map(([k, l, icon]) => (
               <NavLink key={k} to={`/settings/${k}`} className={`it ${k === cur[0] ? 'on' : ''}`} aria-current={k === cur[0] ? 'page' : undefined}>
                 <Icon name={icon} size={17} fill={k === cur[0]} />{tt(l)}
               </NavLink>

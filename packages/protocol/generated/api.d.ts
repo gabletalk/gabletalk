@@ -2255,6 +2255,386 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Not supported (stateless server)
+         * @description The server keeps no sessions; GET answers 405 once the caller is authenticated.
+         */
+        get: operations["mcpStream"];
+        put?: never;
+        /**
+         * MCP endpoint (Streamable HTTP, stateless)
+         * @description Model Context Protocol endpoint for AI apps (protocol 2026-07-28 and earlier versions the SDK negotiates). Answers 404 while mcp_access is off. Authorization: Bearer with an OAuth access token (oat_...) or, when the owner allows them, a personal token (pat_...). Without a valid token: 401 with WWW-Authenticate naming the protected resource metadata. A read-only token calling a write tool (Mcp-Method tools/call, Mcp-Name of a write tool) gets 403 with error="insufficient_scope". Tools run as the employee: the same membership and privacy rules as the REST API apply. 60 calls per minute per token; at most 5000 items read per employee per day.
+         */
+        post: operations["mcpCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/.well-known/oauth-protected-resource": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Protected resource metadata (RFC 9728)
+         * @description Same document as /.well-known/oauth-protected-resource/mcp. 404 while the MCP service is off.
+         */
+        get: operations["oauthProtectedResource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/.well-known/oauth-protected-resource/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Protected resource metadata of /mcp (RFC 9728) */
+        get: operations["oauthProtectedResourceMCP"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/.well-known/oauth-authorization-server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Authorization server metadata (RFC 8414)
+         * @description registration_endpoint is present only while mcp_client_registration is open.
+         */
+        get: operations["oauthServerMetadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Authorization endpoint
+         * @description Authorization code flow with PKCE (S256 only). client_id is an https URL of a Client ID Metadata Document, a dynamically registered id or one the owner added. A valid request is stored for 10 minutes and the browser goes to the consent page (/connect/authorize?request=...). An unknown client or redirect URI is shown on that page (?error=...) and never redirected to; other errors go back to the redirect URI with error, state and iss.
+         */
+        get: operations["oauthAuthorize"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Token endpoint
+         * @description grant_type=authorization_code (code, redirect_uri, code_verifier, client_id) or refresh_token (refresh_token, client_id). Access tokens last 1 hour; refresh tokens 30 days and are replaced on every use. A reused authorization code or refresh token revokes the whole grant.
+         */
+        post: operations["oauthToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Token revocation (RFC 7009)
+         * @description Revoking a refresh token ends the whole grant. An unknown token is not an error.
+         */
+        post: operations["oauthRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dynamic client registration (RFC 7591)
+         * @description Deprecated by MCP 2026-07-28 in favour of Client ID Metadata Documents; kept for older clients. Only while mcp_client_registration is open. Registers a public client (token_endpoint_auth_method none). A registration nobody approves within 24 hours is deleted. 20 per hour per address.
+         */
+        post: operations["oauthRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oauth/requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An authorization request, for the consent page */
+        get: operations["getOAuthRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oauth/requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Allow the AI app
+         * @description Records the grant (capped by mcp_access) and returns the client's redirect URI with a one-time code (valid 1 minute), state and iss. Audited as mcp.grant.
+         */
+        post: operations["approveOAuthRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oauth/requests/{id}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refuse the AI app
+         * @description Returns the client's redirect URI with error=access_denied.
+         */
+        post: operations["denyOAuthRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/ai-apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My connected AI apps and personal tokens */
+        get: operations["myAIApps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/ai-apps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect an AI app
+         * @description Ends the grant and every token it issued. Audited as mcp.revoke.
+         */
+        delete: operations["revokeMyAIApp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/ai-apps/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What my AI apps did
+         * @description My MCP tool calls, newest first, kept 90 days. Shows the conversation a call touched (only to me).
+         */
+        get: operations["myAICalls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/personal-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a personal token
+         * @description Only while mcp_personal_tokens is on. The secret (pat_...) is returned once; it works only on /mcp. At most 5; must expire within 1-90 days. Audited.
+         */
+        post: operations["createPersonalToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/personal-tokens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a personal token */
+        delete: operations["revokePersonalToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI apps (MCP clients)
+         * @description Every client someone connected or tried, with how many people use it. Never shows conversations or messages.
+         */
+        get: operations["adminAIApps"];
+        put?: never;
+        /**
+         * Add an AI app by hand (owner)
+         * @description For deployments that cannot fetch Client ID Metadata Documents, or apps that support neither those nor registration. The client is allowed at once. Audited.
+         */
+        post: operations["adminRegisterAIApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-apps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove an AI app (owner)
+         * @description Deletes the client and its grants. A metadata-document client can come back when someone connects it again (unless the workspace uses an allowlist). Audited.
+         */
+        delete: operations["adminDeleteAIApp"];
+        options?: never;
+        head?: never;
+        /**
+         * Allow or block an AI app (owner)
+         * @description allowed matters in allowlist mode. Blocking ends every grant of the client and refuses its tokens. Audited.
+         */
+        patch: operations["adminPatchAIApp"];
+        trace?: never;
+    };
+    "/api/v1/admin/ai-apps/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * MCP call log
+         * @description Who used which AI app, which tool and how many items came back. No conversation, query or content.
+         */
+        get: operations["adminAICalls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/audit": {
         parameters: {
             query?: never;
@@ -2884,6 +3264,118 @@ export interface components {
             editable: boolean;
             items: components["schemas"]["StorageBackend"][];
         };
+        /** @description RFC 6749 §5.2 error, used by the OAuth endpoints. */
+        OAuthError: {
+            error: string;
+            error_description?: string;
+        };
+        OAuthRedirect: {
+            /** @description Where the browser goes next (the AI app's redirect URI). */
+            redirect_to: string;
+        };
+        ProtectedResourceMetadata: {
+            resource: string;
+            authorization_servers: string[];
+            scopes_supported: string[];
+            bearer_methods_supported: string[];
+        };
+        AIClient: {
+            /** Format: uuid */
+            id: string;
+            client_id: string;
+            /**
+             * @description metadata: client_id is the URL of its metadata document; dynamic: registered through /oauth/register; registered: added by an owner.
+             * @enum {string}
+             */
+            kind: "metadata" | "dynamic" | "registered";
+            /** @description As the app names itself (not verified). */
+            name: string;
+            /** @description Host of the metadata document URL. */
+            host: string | null;
+        };
+        OAuthRequest: {
+            /** Format: uuid */
+            id: string;
+            client: components["schemas"]["AIClient"];
+            redirect_host: string;
+            /** @description The code goes to a program on this computer; any local program could claim this name. */
+            localhost_only: boolean;
+            scopes_requested: string[];
+            /** @description What approving gives, capped by mcp_access. */
+            scopes_granted: string[];
+            /** @enum {string} */
+            conversation_scope: "all" | "public_only";
+        };
+        AIAppGrant: {
+            /** Format: uuid */
+            id: string;
+            client: components["schemas"]["AIClient"];
+            scopes: string[];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at: string | null;
+            blocked: boolean;
+        };
+        PersonalToken: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            scopes: string[];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            last_used_at: string | null;
+        };
+        AdminAIApp: components["schemas"]["AIClient"] & {
+            redirect_uris: string[];
+            /** @description On the allowlist (always true for clients an owner added). */
+            allowed: boolean;
+            /** Format: date-time */
+            blocked_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at: string | null;
+            /** @description People with an active grant. */
+            users: number;
+        };
+        MCPCall: {
+            /** Format: date-time */
+            at: string;
+            /** @description The AI app's name, or the personal token's name. */
+            app: string;
+            personal_token: boolean;
+            tool: string;
+            result_count: number;
+            error_code: string | null;
+            /** @description Only in my own list. */
+            conversation?: {
+                id?: string;
+                type?: string;
+                name?: string;
+            } | null;
+            /** @description Only in the admin list. */
+            user?: {
+                /** Format: uuid */
+                id?: string;
+                display_name?: string;
+            };
+        };
+        /** @description MCP service: whether employees may connect AI apps, and what those apps can read. Shown on the privacy page. */
+        WorkspaceMCP: {
+            /** @enum {string} */
+            access: "off" | "read" | "read_write";
+            /** @enum {string} */
+            conversation_scope: "all" | "public_only";
+            personal_tokens: boolean;
+            /** @description When access last left off: members acknowledge the notice once after this. */
+            enabled_at: string | null;
+            /** @description The MCP endpoint to give an AI app. */
+            url: string;
+        };
         /** @description Error envelope written by httpx.WriteError for every non-2xx JSON response. */
         Error: {
             error: {
@@ -3116,6 +3608,7 @@ export interface components {
             privacy_notice_url: string | null;
             /** @description Optional modules compiled into this server, by name. Clients show a module's features only when it is listed; each module may add its own fields to this object. */
             modules: string[];
+            mcp: components["schemas"]["WorkspaceMCP"];
         };
         PublicWorkspace: {
             name: string;
@@ -3730,6 +4223,25 @@ export interface components {
             link_previews: boolean;
             guest_accounts: boolean;
             privacy_notice_url: string | null;
+            /**
+             * @description Owner only.
+             * @enum {string}
+             */
+            mcp_access: "off" | "read" | "read_write";
+            /**
+             * @description Owner only.
+             * @enum {string}
+             */
+            mcp_conversation_scope: "all" | "public_only";
+            /**
+             * @description Owner only.
+             * @enum {string}
+             */
+            mcp_client_registration: "open" | "allowlist";
+            /** @description Owner only. */
+            mcp_personal_tokens: boolean;
+            /** @description Read only: when mcp_access last left off. */
+            mcp_enabled_at: string | null;
         };
         SecuritySettings: {
             /** @enum {string} */
@@ -15643,6 +16155,23 @@ export interface operations {
                     guest_accounts?: boolean;
                     /** @description Owner only. http(s) address of the organization's privacy notice, linked from the app's privacy page; null removes it. */
                     privacy_notice_url?: string | null;
+                    /**
+                     * @description Owner only. Whether employees may connect AI apps over MCP, and whether those apps may also act (send, react, save, mark read). Default off. Turning it off refuses every token at once.
+                     * @enum {string}
+                     */
+                    mcp_access?: "off" | "read" | "read_write";
+                    /**
+                     * @description Owner only. public_only keeps direct messages and private channels away from AI apps.
+                     * @enum {string}
+                     */
+                    mcp_conversation_scope?: "all" | "public_only";
+                    /**
+                     * @description Owner only. allowlist: only apps an owner allowed or added can be connected.
+                     * @enum {string}
+                     */
+                    mcp_client_registration?: "open" | "allowlist";
+                    /** @description Owner only. Lets employees create personal tokens for AI apps without OAuth. Turning it off refuses existing ones. */
+                    mcp_personal_tokens?: boolean;
                 };
             };
         };
@@ -17388,6 +17917,923 @@ export interface operations {
                 };
             };
             /** @description Any other error, in the common error envelope. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    mcpStream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND (the MCP service is off) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 405 Method Not Allowed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    mcpCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description JSON-RPC response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Notification accepted; no body. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED (no, unknown, expired or revoked token); WWW-Authenticate: Bearer resource_metadata=... */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INSUFFICIENT_SCOPE, CLIENT_NOT_ALLOWED, MCP_NOT_ALLOWED (guest), PASSWORD_CHANGE_REQUIRED, TWO_FACTOR_ENROLL_REQUIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND (the MCP service is off) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Transport errors from the MCP library (bad Accept or Content-Type, malformed JSON-RPC). */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    oauthProtectedResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProtectedResourceMetadata"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    oauthProtectedResourceMCP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProtectedResourceMetadata"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    oauthServerMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        issuer: string;
+                        authorization_endpoint: string;
+                        token_endpoint: string;
+                        revocation_endpoint: string;
+                        registration_endpoint?: string;
+                        response_types_supported: string[];
+                        response_modes_supported?: string[];
+                        grant_types_supported: string[];
+                        code_challenge_methods_supported: string[];
+                        token_endpoint_auth_methods_supported: string[];
+                        revocation_endpoint_auth_methods_supported?: string[];
+                        scopes_supported: string[];
+                        client_id_metadata_document_supported: boolean;
+                        authorization_response_iss_parameter_supported: boolean;
+                    };
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    oauthAuthorize: {
+        parameters: {
+            query?: {
+                response_type?: string;
+                client_id?: string;
+                redirect_uri?: string;
+                code_challenge?: string;
+                code_challenge_method?: string;
+                /** @description mcp:read and/or mcp:write; anything else is ignored. */
+                scope?: string;
+                state?: string;
+                /** @description Must be this server's /mcp URL when given (RFC 8707). */
+                resource?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the consent page, or back to the client with an error. */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND (the MCP service is off) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    oauthToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    /** @enum {string} */
+                    grant_type?: "authorization_code" | "refresh_token";
+                    code?: string;
+                    redirect_uri?: string;
+                    code_verifier?: string;
+                    refresh_token?: string;
+                    client_id?: string;
+                    resource?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        access_token: string;
+                        /** @enum {string} */
+                        token_type: "Bearer";
+                        expires_in: number;
+                        refresh_token: string;
+                        scope: string;
+                    };
+                };
+            };
+            /** @description invalid_request, invalid_grant, invalid_target, unsupported_grant_type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthError"];
+                };
+            };
+            /** @description invalid_client */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthError"];
+                };
+            };
+            /** @description NOT_FOUND (the MCP service is off) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description slow_down */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthError"];
+                };
+            };
+        };
+    };
+    oauthRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    token?: string;
+                    token_type_hint?: string;
+                    client_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description invalid_request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthError"];
+                };
+            };
+            /** @description NOT_FOUND (the MCP service is off) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    oauthRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    client_name: string;
+                    redirect_uris: string[];
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        client_id: string;
+                        client_id_issued_at?: number;
+                        client_name: string;
+                        redirect_uris: string[];
+                        grant_types?: string[];
+                        response_types?: string[];
+                        token_endpoint_auth_method: string;
+                    };
+                };
+            };
+            /** @description invalid_client_metadata, invalid_redirect_uri */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthError"];
+                };
+            };
+            /** @description access_denied (allowlist mode) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthError"];
+                };
+            };
+            /** @description NOT_FOUND (the MCP service is off) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description slow_down */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthError"];
+                };
+            };
+        };
+    };
+    getOAuthRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        request: components["schemas"]["OAuthRequest"];
+                    };
+                };
+            };
+            /** @description MCP_NOT_ALLOWED (guest), CLIENT_NOT_ALLOWED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description OAUTH_REQUEST_EXPIRED; NOT_FOUND (the MCP service is off) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Any other error, in the common error envelope. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    approveOAuthRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthRedirect"];
+                };
+            };
+            /** @description Same errors as GET. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    denyOAuthRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthRedirect"];
+                };
+            };
+            /** @description Same errors as GET. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myAIApps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        apps: components["schemas"]["AIAppGrant"][];
+                        personal_tokens: components["schemas"]["PersonalToken"][];
+                    };
+                };
+            };
+            /** @description MCP_NOT_ALLOWED (guest) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND (the MCP service is off) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Any other error, in the common error envelope. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    revokeMyAIApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND (not my grant), or any other error. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    myAICalls: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MCPCall"][];
+                        next_cursor: string | null;
+                        has_more: boolean;
+                    };
+                };
+            };
+            /** @description Any other error, in the common error envelope. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createPersonalToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    scopes?: ("mcp:read" | "mcp:write")[];
+                    expires_in_days: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        token: components["schemas"]["PersonalToken"];
+                        secret: string;
+                    };
+                };
+            };
+            /** @description PERSONAL_TOKENS_OFF, WRITE_NOT_ALLOWED, LIMIT_REACHED, VALIDATION_FAILED, or any other error. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    revokePersonalToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND, or any other error. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminAIApps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AdminAIApp"][];
+                    };
+                };
+            };
+            /** @description Any error, in the common error envelope. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminRegisterAIApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    redirect_uris: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        client: components["schemas"]["AdminAIApp"];
+                    };
+                };
+            };
+            /** @description OWNER_REQUIRED, VALIDATION_FAILED, or any other error. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminDeleteAIApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description OWNER_REQUIRED, NOT_FOUND, or any other error. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminPatchAIApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    allowed?: boolean;
+                    blocked?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description OWNER_REQUIRED, NOT_FOUND, or any other error. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminAICalls: {
+        parameters: {
+            query?: {
+                user_id?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MCPCall"][];
+                        next_cursor: string | null;
+                        has_more: boolean;
+                    };
+                };
+            };
+            /** @description Any error, in the common error envelope. */
             default: {
                 headers: {
                     [name: string]: unknown;

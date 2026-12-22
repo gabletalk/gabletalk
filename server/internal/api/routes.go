@@ -45,6 +45,7 @@ func (s *Server) registerJobs() {
 func (s *Server) Handler() http.Handler {
 	r := chi.NewRouter()
 	r.Use(s.withBase)
+	r.Use(corsPreflight)
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { httpx.WriteJSON(w, 200, map[string]any{"status": "ok"}) })
 	r.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
@@ -61,6 +62,7 @@ func (s *Server) Handler() http.Handler {
 		httpx.WriteJSON(w, 200, map[string]any{"status": "ready"})
 	})
 	r.Get("/ws", s.hWS)
+	s.mcpRoutes(r) // MCP service and its OAuth endpoints; 404 until the owner turns it on
 	r.Post("/hooks/{token}", s.hHook)
 	r.Get("/files/{id}/content", s.hFileContent)
 	r.Get("/files/{id}/thumb", s.hFileThumb)
@@ -120,6 +122,16 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/emoji", s.authed(s.hListEmoji))
 		r.Get("/emoji/{name}/image", s.authed(s.hEmojiImage))
 		r.Get("/commands", s.authed(s.hListCommands))
+
+		// AI apps (MCP service): consent, my connected apps, personal tokens
+		r.Get("/oauth/requests/{id}", s.authed(s.hGetOAuthRequest))
+		r.Post("/oauth/requests/{id}/approve", s.authed(s.hApproveOAuthRequest))
+		r.Post("/oauth/requests/{id}/deny", s.authed(s.hDenyOAuthRequest))
+		r.Get("/me/ai-apps", s.authed(s.hMyAIApps))
+		r.Delete("/me/ai-apps/{id}", s.authed(s.hRevokeMyAIApp))
+		r.Get("/me/ai-apps/calls", s.authed(s.hMyAICalls))
+		r.Post("/me/personal-tokens", s.authed(s.hCreatePersonalToken))
+		r.Delete("/me/personal-tokens/{id}", s.authed(s.hRevokePersonalToken))
 
 		// conversations
 		r.Get("/conversations/browse", s.authed(s.hBrowse))
@@ -252,6 +264,11 @@ func (s *Server) Handler() http.Handler {
 		r.Patch("/admin/slash-commands/{id}", s.admin(s.hAdminPatchCommand))
 		r.Delete("/admin/slash-commands/{id}", s.admin(s.hAdminDeleteCommand))
 		r.Post("/admin/slash-commands/{id}/rotate-secret", s.admin(s.hAdminRotateCommandSecret))
+		r.Get("/admin/ai-apps", s.admin(s.hAdminAIApps))
+		r.Post("/admin/ai-apps", s.owner(s.hAdminRegisterAIApp))
+		r.Patch("/admin/ai-apps/{id}", s.owner(s.hAdminPatchAIApp))
+		r.Delete("/admin/ai-apps/{id}", s.owner(s.hAdminDeleteAIApp))
+		r.Get("/admin/ai-apps/calls", s.admin(s.hAdminAICalls))
 		r.Get("/admin/audit", s.admin(s.hAuditList))
 		r.Get("/admin/audit/export", s.admin(s.hAuditExport))
 
@@ -268,7 +285,7 @@ func (s *Server) Handler() http.Handler {
 	return r
 }
 
-var reserved = []string{"/api/", "/ws", "/hooks/", "/files/", "/healthz", "/readyz", "/metrics"}
+var reserved = []string{"/api/", "/ws", "/hooks/", "/files/", "/healthz", "/readyz", "/metrics", "/mcp", "/oauth/", "/.well-known/oauth-"}
 
 // spa serves the embedded web client for every non-reserved GET.
 func (s *Server) spa(w http.ResponseWriter, r *http.Request) {

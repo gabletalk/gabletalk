@@ -475,3 +475,10 @@ button.srow-main { inline-size: 100%; background: none; border: 0; font: inherit
 .row .draft-mark { flex: none; display: inline-grid; place-items: center; color: var(--side-mute); }
 /* custom sidebar sections (M14-07) */
 .side-empty { padding: 4px 16px 6px 34px; font-size: 12.5px; color: var(--side-mute); }
+
+/* AI apps (MCP) */
+.sent-via { color: var(--text-mute); font-size: 12px; margin-block-start: 2px; }
+.mcp-reach { margin: 12px 0 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.6; }
+.mcp-consent h1 { font-size: 18px; margin: 0 0 6px; }
+.mcp-consent .note { margin-block: 12px; }
+.mcp-consent .fact { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 16px; }

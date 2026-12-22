@@ -40,7 +40,8 @@ Outbound events (see `BotEvent`) and slash command calls (see `SlashCommandInvoc
 - [integrations](#integrations) (6)
 - [emoji](#emoji) (2)
 - [bots](#bots) (21)
-- [admin](#admin) (49)
+- [admin](#admin) (54)
+- [mcp](#mcp) (17)
 - [Schemas](#schemas)
 
 ## system
@@ -3980,6 +3981,10 @@ Request body:
 | `link_previews` | boolean |  | Whether the server fetches previews of links in new messages. Turning it off keeps existing previews. |
 | `guest_accounts` | boolean |  | Owner only. Allows guest accounts. Turning it off locks every guest out at once (GUESTS_DISABLED) without deleting them. |
 | `privacy_notice_url` | string \| null |  | Owner only. http(s) address of the organization's privacy notice, linked from the app's privacy page; null removes it. |
+| `mcp_access` | string: `off`, `read`, `read_write` |  | Owner only. Whether employees may connect AI apps over MCP, and whether those apps may also act (send, react, save, mark read). Default off. Turning it off refuses every token at once. |
+| `mcp_conversation_scope` | string: `all`, `public_only` |  | Owner only. public_only keeps direct messages and private channels away from AI apps. |
+| `mcp_client_registration` | string: `open`, `allowlist` |  | Owner only. allowlist: only apps an owner allowed or added can be connected. |
+| `mcp_personal_tokens` | boolean |  | Owner only. Lets employees create personal tokens for AI apps without OAuth. Turning it off refuses existing ones. |
 
 Response 200:
 
@@ -4417,6 +4422,98 @@ Errors:
 - 409: RETENTION_CONFIRM_REQUIRED: the change keeps less than what applies now. details: messages and files it will delete, keep_days, effective_at. Nothing was changed; send it again with confirm.
 - 429: RATE_LIMITED (1200 requests per minute per user, plus endpoint limits); Retry-After header and details.retry_after_s
 
+### `GET /api/v1/admin/ai-apps`
+
+**AI apps (MCP clients)**
+
+Every client someone connected or tried, with how many people use it. Never shows conversations or messages.
+
+Authentication: signed-in user; bot tokens may not call it.
+
+Response 200:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `items` | [AdminAIApp](#adminaiapp)[] | yes |  |
+
+### `POST /api/v1/admin/ai-apps`
+
+**Add an AI app by hand (owner)**
+
+For deployments that cannot fetch Client ID Metadata Documents, or apps that support neither those nor registration. The client is allowed at once. Audited.
+
+Authentication: signed-in user; bot tokens may not call it.
+
+Request body:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `name` | string | yes |  |
+| `redirect_uris` | string[] | yes |  |
+
+Response 201:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `client` | [AdminAIApp](#adminaiapp) | yes |  |
+
+### `PATCH /api/v1/admin/ai-apps/{id}`
+
+**Allow or block an AI app (owner)**
+
+allowed matters in allowlist mode. Blocking ends every grant of the client and refuses its tokens. Audited.
+
+Authentication: signed-in user; bot tokens may not call it.
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `id` | path | yes |  |
+
+Request body:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `allowed` | boolean |  |  |
+| `blocked` | boolean |  |  |
+
+Response 204 — Updated
+
+### `DELETE /api/v1/admin/ai-apps/{id}`
+
+**Remove an AI app (owner)**
+
+Deletes the client and its grants. A metadata-document client can come back when someone connects it again (unless the workspace uses an allowlist). Audited.
+
+Authentication: signed-in user; bot tokens may not call it.
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `id` | path | yes |  |
+
+Response 204 — Removed
+
+### `GET /api/v1/admin/ai-apps/calls`
+
+**MCP call log**
+
+Who used which AI app, which tool and how many items came back. No conversation, query or content.
+
+Authentication: signed-in user; bot tokens may not call it.
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `user_id` | query |  |  |
+| `cursor` | query |  |  |
+| `limit` | query |  |  |
+
+Response 200:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `items` | [MCPCall](#mcpcall)[] | yes |  |
+| `next_cursor` | string \| null | yes |  |
+| `has_more` | boolean | yes |  |
+
 ### `GET /api/v1/admin/audit`
 
 **Audit log**
@@ -4474,6 +4571,354 @@ Errors:
 - 400: VALIDATION_FAILED (from and to required, range positive and at most one year, actor_id)
 - 403: ACCOUNT_DEACTIVATED, CSRF_INVALID (cookie session without a valid X-CSRF-Token, or a disallowed Origin), PASSWORD_CHANGE_REQUIRED, TWO_FACTOR_ENROLL_REQUIRED, FORBIDDEN (not an admin or owner)
 - 429: RATE_LIMITED (1200 requests per minute per user, plus endpoint limits); Retry-After header and details.retry_after_s; 5 exports per minute per user
+
+## mcp
+
+MCP service for AI apps, its OAuth authorization server, and the employee's view of connected apps.
+
+### `GET /mcp`
+
+**Not supported (stateless server)**
+
+The server keeps no sessions; GET answers 405 once the caller is authenticated.
+
+Authentication: signed-in user; bot tokens may not call it.
+
+Errors:
+
+- 404: NOT_FOUND (the MCP service is off)
+
+### `POST /mcp`
+
+**MCP endpoint (Streamable HTTP, stateless)**
+
+Model Context Protocol endpoint for AI apps (protocol 2026-07-28 and earlier versions the SDK negotiates). Answers 404 while mcp_access is off. Authorization: Bearer with an OAuth access token (oat_...) or, when the owner allows them, a personal token (pat_...). Without a valid token: 401 with WWW-Authenticate naming the protected resource metadata. A read-only token calling a write tool (Mcp-Method tools/call, Mcp-Name of a write tool) gets 403 with error="insufficient_scope". Tools run as the employee: the same membership and privacy rules as the REST API apply. 60 calls per minute per token; at most 5000 items read per employee per day.
+
+Authentication: signed-in user; bot tokens may not call it.
+
+Request body:
+
+Type: object
+
+Response 200:
+
+Type: object
+
+Response 202 — Notification accepted; no body.
+
+Errors:
+
+- 403: INSUFFICIENT_SCOPE, CLIENT_NOT_ALLOWED, MCP_NOT_ALLOWED (guest), PASSWORD_CHANGE_REQUIRED, TWO_FACTOR_ENROLL_REQUIRED
+- 404: NOT_FOUND (the MCP service is off)
+- 429: RATE_LIMITED
+
+### `GET /.well-known/oauth-protected-resource`
+
+**Protected resource metadata (RFC 9728)**
+
+Same document as /.well-known/oauth-protected-resource/mcp. 404 while the MCP service is off.
+
+Authentication: none.
+
+Response 200:
+
+Type: [ProtectedResourceMetadata](#protectedresourcemetadata)
+
+Errors:
+
+- 404: NOT_FOUND
+
+### `GET /.well-known/oauth-protected-resource/mcp`
+
+**Protected resource metadata of /mcp (RFC 9728)**
+
+Authentication: none.
+
+Response 200:
+
+Type: [ProtectedResourceMetadata](#protectedresourcemetadata)
+
+Errors:
+
+- 404: NOT_FOUND
+
+### `GET /.well-known/oauth-authorization-server`
+
+**Authorization server metadata (RFC 8414)**
+
+registration_endpoint is present only while mcp_client_registration is open.
+
+Authentication: none.
+
+Response 200:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `issuer` | string | yes |  |
+| `authorization_endpoint` | string | yes |  |
+| `token_endpoint` | string | yes |  |
+| `revocation_endpoint` | string | yes |  |
+| `registration_endpoint` | string |  |  |
+| `response_types_supported` | string[] | yes |  |
+| `response_modes_supported` | string[] |  |  |
+| `grant_types_supported` | string[] | yes |  |
+| `code_challenge_methods_supported` | string[] | yes |  |
+| `token_endpoint_auth_methods_supported` | string[] | yes |  |
+| `revocation_endpoint_auth_methods_supported` | string[] |  |  |
+| `scopes_supported` | string[] | yes |  |
+| `client_id_metadata_document_supported` | boolean | yes |  |
+| `authorization_response_iss_parameter_supported` | boolean | yes |  |
+
+Errors:
+
+- 404: NOT_FOUND
+
+### `GET /oauth/authorize`
+
+**Authorization endpoint**
+
+Authorization code flow with PKCE (S256 only). client_id is an https URL of a Client ID Metadata Document, a dynamically registered id or one the owner added. A valid request is stored for 10 minutes and the browser goes to the consent page (/connect/authorize?request=...). An unknown client or redirect URI is shown on that page (?error=...) and never redirected to; other errors go back to the redirect URI with error, state and iss.
+
+Authentication: none.
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `response_type` | query |  |  |
+| `client_id` | query |  |  |
+| `redirect_uri` | query |  |  |
+| `code_challenge` | query |  |  |
+| `code_challenge_method` | query |  |  |
+| `scope` | query |  | mcp:read and/or mcp:write; anything else is ignored. |
+| `state` | query |  |  |
+| `resource` | query |  | Must be this server's /mcp URL when given (RFC 8707). |
+
+Response 302 — To the consent page, or back to the client with an error.
+
+Errors:
+
+- 404: NOT_FOUND (the MCP service is off)
+
+### `POST /oauth/token`
+
+**Token endpoint**
+
+grant_type=authorization_code (code, redirect_uri, code_verifier, client_id) or refresh_token (refresh_token, client_id). Access tokens last 1 hour; refresh tokens 30 days and are replaced on every use. A reused authorization code or refresh token revokes the whole grant.
+
+Authentication: none.
+
+Request body:
+
+`application/x-www-form-urlencoded`
+
+Response 200:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `access_token` | string | yes |  |
+| `token_type` | string: `Bearer` | yes |  |
+| `expires_in` | integer | yes |  |
+| `refresh_token` | string | yes |  |
+| `scope` | string | yes |  |
+
+Errors:
+
+- 400: invalid_request, invalid_grant, invalid_target, unsupported_grant_type
+- 404: NOT_FOUND (the MCP service is off)
+- 429: slow_down
+
+### `POST /oauth/revoke`
+
+**Token revocation (RFC 7009)**
+
+Revoking a refresh token ends the whole grant. An unknown token is not an error.
+
+Authentication: none.
+
+Request body:
+
+`application/x-www-form-urlencoded`
+
+Response 200 — OK
+
+Errors:
+
+- 400: invalid_request
+- 404: NOT_FOUND (the MCP service is off)
+
+### `POST /oauth/register`
+
+**Dynamic client registration (RFC 7591)**
+
+Deprecated by MCP 2026-07-28 in favour of Client ID Metadata Documents; kept for older clients. Only while mcp_client_registration is open. Registers a public client (token_endpoint_auth_method none). A registration nobody approves within 24 hours is deleted. 20 per hour per address.
+
+Authentication: none.
+
+Request body:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `client_name` | string | yes |  |
+| `redirect_uris` | string[] | yes |  |
+
+Response 201:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `client_id` | string | yes |  |
+| `client_id_issued_at` | integer |  |  |
+| `client_name` | string | yes |  |
+| `redirect_uris` | string[] | yes |  |
+| `grant_types` | string[] |  |  |
+| `response_types` | string[] |  |  |
+| `token_endpoint_auth_method` | string | yes |  |
+
+Errors:
+
+- 400: invalid_client_metadata, invalid_redirect_uri
+- 403: access_denied (allowlist mode)
+- 404: NOT_FOUND (the MCP service is off)
+- 429: slow_down
+
+### `GET /api/v1/oauth/requests/{id}`
+
+**An authorization request, for the consent page**
+
+Authentication: signed-in user; bot tokens may not call it.
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `id` | path | yes |  |
+
+Response 200:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `request` | [OAuthRequest](#oauthrequest) | yes |  |
+
+Errors:
+
+- 403: MCP_NOT_ALLOWED (guest), CLIENT_NOT_ALLOWED
+- 404: OAUTH_REQUEST_EXPIRED; NOT_FOUND (the MCP service is off)
+
+### `POST /api/v1/oauth/requests/{id}/approve`
+
+**Allow the AI app**
+
+Records the grant (capped by mcp_access) and returns the client's redirect URI with a one-time code (valid 1 minute), state and iss. Audited as mcp.grant.
+
+Authentication: signed-in user; bot tokens may not call it.
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `id` | path | yes |  |
+
+Response 200:
+
+Type: [OAuthRedirect](#oauthredirect)
+
+### `POST /api/v1/oauth/requests/{id}/deny`
+
+**Refuse the AI app**
+
+Returns the client's redirect URI with error=access_denied.
+
+Authentication: signed-in user; bot tokens may not call it.
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `id` | path | yes |  |
+
+Response 200:
+
+Type: [OAuthRedirect](#oauthredirect)
+
+### `GET /api/v1/me/ai-apps`
+
+**My connected AI apps and personal tokens**
+
+Authentication: signed-in user; bot tokens may not call it.
+
+Response 200:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `apps` | [AIAppGrant](#aiappgrant)[] | yes |  |
+| `personal_tokens` | [PersonalToken](#personaltoken)[] | yes |  |
+
+Errors:
+
+- 403: MCP_NOT_ALLOWED (guest)
+- 404: NOT_FOUND (the MCP service is off)
+
+### `DELETE /api/v1/me/ai-apps/{id}`
+
+**Disconnect an AI app**
+
+Ends the grant and every token it issued. Audited as mcp.revoke.
+
+Authentication: signed-in user; bot tokens may not call it.
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `id` | path | yes |  |
+
+Response 204 — Disconnected
+
+### `GET /api/v1/me/ai-apps/calls`
+
+**What my AI apps did**
+
+My MCP tool calls, newest first, kept 90 days. Shows the conversation a call touched (only to me).
+
+Authentication: signed-in user; bot tokens may not call it.
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `cursor` | query |  |  |
+| `limit` | query |  |  |
+
+Response 200:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `items` | [MCPCall](#mcpcall)[] | yes |  |
+| `next_cursor` | string \| null | yes |  |
+| `has_more` | boolean | yes |  |
+
+### `POST /api/v1/me/personal-tokens`
+
+**Create a personal token**
+
+Only while mcp_personal_tokens is on. The secret (pat_...) is returned once; it works only on /mcp. At most 5; must expire within 1-90 days. Audited.
+
+Authentication: signed-in user; bot tokens may not call it.
+
+Request body:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `name` | string | yes |  |
+| `scopes` | string: `mcp:read`, `mcp:write`[] |  |  |
+| `expires_in_days` | integer | yes |  |
+
+Response 201:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `token` | [PersonalToken](#personaltoken) | yes |  |
+| `secret` | string | yes |  |
+
+### `DELETE /api/v1/me/personal-tokens/{id}`
+
+**Revoke a personal token**
+
+Authentication: signed-in user; bot tokens may not call it.
+
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `id` | path | yes |  |
+
+Response 204 — Revoked
 
 ## Schemas
 
@@ -4725,6 +5170,117 @@ A stored secret is never returned; only whether it is set and, for long values, 
 | `editable` | boolean | yes | false when STORAGE_DRIVER=s3 is set in the environment |
 | `items` | [StorageBackend](#storagebackend)[] | yes |  |
 
+### OAuthError
+
+RFC 6749 §5.2 error, used by the OAuth endpoints.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `error` | string | yes |  |
+| `error_description` | string |  |  |
+
+### OAuthRedirect
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `redirect_to` | string | yes | Where the browser goes next (the AI app's redirect URI). |
+
+### ProtectedResourceMetadata
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `resource` | string | yes |  |
+| `authorization_servers` | string[] | yes |  |
+| `scopes_supported` | string[] | yes |  |
+| `bearer_methods_supported` | string[] | yes |  |
+
+### AIClient
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | string (uuid) | yes |  |
+| `client_id` | string | yes |  |
+| `kind` | string: `metadata`, `dynamic`, `registered` | yes | metadata: client_id is the URL of its metadata document; dynamic: registered through /oauth/register; registered: added by an owner. |
+| `name` | string | yes | As the app names itself (not verified). |
+| `host` | string \| null | yes | Host of the metadata document URL. |
+
+### OAuthRequest
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | string (uuid) | yes |  |
+| `client` | [AIClient](#aiclient) | yes |  |
+| `redirect_host` | string | yes |  |
+| `localhost_only` | boolean | yes | The code goes to a program on this computer; any local program could claim this name. |
+| `scopes_requested` | string[] | yes |  |
+| `scopes_granted` | string[] | yes | What approving gives, capped by mcp_access. |
+| `conversation_scope` | string: `all`, `public_only` | yes |  |
+
+### AIAppGrant
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | string (uuid) | yes |  |
+| `client` | [AIClient](#aiclient) | yes |  |
+| `scopes` | string[] | yes |  |
+| `created_at` | string (date-time) | yes |  |
+| `last_used_at` | string (date-time) \| null | yes |  |
+| `blocked` | boolean | yes |  |
+
+### PersonalToken
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | string (uuid) | yes |  |
+| `name` | string | yes |  |
+| `scopes` | string[] | yes |  |
+| `created_at` | string (date-time) | yes |  |
+| `expires_at` | string (date-time) | yes |  |
+| `last_used_at` | string (date-time) \| null | yes |  |
+
+### AdminAIApp
+
+Includes every field of [AIClient](#aiclient).
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `redirect_uris` | string[] | yes |  |
+| `allowed` | boolean | yes | On the allowlist (always true for clients an owner added). |
+| `blocked_at` | string (date-time) \| null | yes |  |
+| `created_at` | string (date-time) | yes |  |
+| `last_used_at` | string (date-time) \| null | yes |  |
+| `users` | integer | yes | People with an active grant. |
+
+### MCPCall
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `at` | string (date-time) | yes |  |
+| `app` | string | yes | The AI app's name, or the personal token's name. |
+| `personal_token` | boolean | yes |  |
+| `tool` | string | yes |  |
+| `result_count` | integer | yes |  |
+| `error_code` | string \| null | yes |  |
+| `conversation` | object \| null |  | Only in my own list. |
+| `conversation.id` | string |  |  |
+| `conversation.type` | string |  |  |
+| `conversation.name` | string |  |  |
+| `user` | object |  | Only in the admin list. |
+| `user.id` | string (uuid) |  |  |
+| `user.display_name` | string |  |  |
+
+### WorkspaceMCP
+
+MCP service: whether employees may connect AI apps, and what those apps can read. Shown on the privacy page.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `access` | string: `off`, `read`, `read_write` | yes |  |
+| `conversation_scope` | string: `all`, `public_only` | yes |  |
+| `personal_tokens` | boolean | yes |  |
+| `enabled_at` | string \| null | yes | When access last left off: members acknowledge the notice once after this. |
+| `url` | string | yes | The MCP endpoint to give an AI app. |
+
 ### Error
 
 Error envelope for every non-2xx JSON response.
@@ -4888,6 +5444,7 @@ Stored as sent by the client (after validation).
 | `compliance_notice` | string \| null | yes | Always null in V1.0 (reserved). |
 | `privacy_notice_url` | string \| null | yes | Where the organization publishes its full privacy notice; the app links to it from its privacy page. null = not set. |
 | `modules` | string[] | yes | Optional modules compiled into this server, by name. Clients show a module's features only when it is listed; each module may add its own fields to this object. |
+| `mcp` | [WorkspaceMCP](#workspacemcp) | yes |  |
 
 ### PublicWorkspace
 
@@ -5343,6 +5900,11 @@ After the user leaves or is removed (membership.left_at set), the conversation i
 | `link_previews` | boolean | yes |  |
 | `guest_accounts` | boolean | yes |  |
 | `privacy_notice_url` | string \| null | yes |  |
+| `mcp_access` | string: `off`, `read`, `read_write` | yes | Owner only. |
+| `mcp_conversation_scope` | string: `all`, `public_only` | yes | Owner only. |
+| `mcp_client_registration` | string: `open`, `allowlist` | yes | Owner only. |
+| `mcp_personal_tokens` | boolean | yes | Owner only. |
+| `mcp_enabled_at` | string \| null | yes | Read only: when mcp_access last left off. |
 
 ### SecuritySettings
 

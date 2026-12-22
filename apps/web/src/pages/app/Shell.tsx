@@ -12,6 +12,7 @@ import { Sidebar, attentionTotal } from './Sidebar';
 import { onDesktopNavigate, setDesktopBadge } from '../../lib/desktop';
 import { useUpdateAvailable } from '../../lib/version';
 import { ModuleOverlays } from '../../ext';
+import { MCPNoticeBanner } from './AIApps';
 
 /** Shown once the server was upgraded while this page was open: refreshing loads the new version. */
 export function UpdateBanner() {
@@ -100,6 +101,7 @@ export function Shell() {
       <div className="main-col">
         <ConnectionBanner />
         <UpdateBanner />
+        <MCPNoticeBanner />
         <button className="icon-btn menu-btn" aria-label={tt('side.open')} onClick={() => setSideOpen((o) => !o)}><Icon name="menu" size={18} /></button>
         <PageBoundary><Outlet /></PageBoundary>
       </div>

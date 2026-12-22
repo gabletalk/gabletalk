@@ -18,10 +18,20 @@ var reCoreTable = regexp.MustCompile(`(?i)\bCREATE TABLE (?:IF NOT EXISTS )?([a-
 //   - the workspace object has only the fields of the core OpenAPI schema;
 //   - the database has only the tables the core migrations create (a development database
 //     may still hold tables of a module or of a feature that became one);
-//   - routes: TestOpenAPIRoutes fails on any route the core spec does not list.
+//   - routes: TestOpenAPIRoutes fails on any route the core spec does not list;
+//   - MCP: the tools are exactly the core ones.
 func TestCommunityEditionHasNoModules(t *testing.T) {
 	if n := ModuleNames(); len(n) != 0 {
 		t.Fatalf("modules compiled in: %v", n)
+	}
+	tools := (&Server{}).mcpTools()
+	if len(tools) != len(coreMCPTools) {
+		t.Fatalf("MCP tools: %d, core: %d", len(tools), len(coreMCPTools))
+	}
+	for _, c := range coreMCPTools {
+		if tools[c.Name] != c {
+			t.Fatalf("MCP tool %s is not the core one", c.Name)
+		}
 	}
 	u := mkUser(t, "member")
 	w := u.mustOK("GET", "/api/v1/workspace", nil, 200)

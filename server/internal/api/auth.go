@@ -313,6 +313,10 @@ func (s *Server) revokeSessions(ctx context.Context, uid uuid.UUID, except *uuid
 	if err := rows.Err(); err != nil {
 		return 0, err
 	}
+	// signing out elsewhere also disconnects AI apps
+	if err := s.revokeMCPAccess(ctx, s.pool, uid); err != nil {
+		return 0, err
+	}
 	for _, id := range ids {
 		s.hub.CloseSession(id.String(), 4401, "session revoked")
 	}
@@ -438,8 +442,10 @@ func (s *Server) hReset(w http.ResponseWriter, r *http.Request) error {
 		if _, err := tx.Exec(r.Context(), `UPDATE users SET must_change_password=false, updated_at=now() WHERE id=$1`, uid); err != nil {
 			return err
 		}
-		_, err = tx.Exec(r.Context(), `UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL`, uid)
-		return err
+		if _, err = tx.Exec(r.Context(), `UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL`, uid); err != nil {
+			return err
+		}
+		return s.revokeMCPAccess(r.Context(), tx, uid)
 	})
 	if err != nil {
 		return err

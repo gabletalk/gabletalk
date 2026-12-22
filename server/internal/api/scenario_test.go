@@ -498,8 +498,6 @@ func lookup(v any, path string) any {
 	return v
 }
 
-func asList(v any) []any { l, _ := v.([]any); return l }
-
 func jsonEq(a, b any) bool {
 	x, _ := json.Marshal(a)
 	y, _ := json.Marshal(b)

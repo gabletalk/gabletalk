@@ -79,6 +79,12 @@ deleted (an administrator runs a command on the server).
 - **Link previews**: when a message contains a link, the server fetches that page to show its title and
   image. The page's owner sees a request from our server, not from you. [An administrator can switch this
   off.]
+- **AI apps**: [Delete if AI apps are off.] You may connect an AI app of your own choice to your
+  account. The app reads [the conversations you can read | only the public channels you are in] [and can
+  send messages for you, marked "Sent via" the app], and sends what it reads to the AI service it uses.
+  That service is outside [Organization] and is not chosen by us. Administrators see which apps are used
+  and how often, not your conversations. You can see what your apps did and disconnect them in
+  **Settings → AI apps**.
 - **Integrations**: [list the bots, webhooks and slash commands you use]. A bot receives the messages of
   the conversations it has been added to, and nothing else; a slash command receives only what was typed
   after the command, who ran it and where.

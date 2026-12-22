@@ -262,6 +262,87 @@ export interface ForwardSnapshot {
   created_at?: string;
 }
 
+export type MCPAccess = 'off' | 'read' | 'read_write';
+export type MCPScope = 'mcp:read' | 'mcp:write';
+
+export interface WorkspaceMCP {
+  access: MCPAccess;
+  /** public_only: AI apps never see direct messages or private channels */
+  conversation_scope: 'all' | 'public_only';
+  personal_tokens: boolean;
+  /** when access last left off; members see the notice once after this */
+  enabled_at: string | null;
+  /** the address to give an AI app */
+  url: string;
+}
+
+export interface AIClient {
+  id: string;
+  client_id: string;
+  kind: 'metadata' | 'dynamic' | 'registered';
+  /** as the app names itself (not verified) */
+  name: string;
+  /** host of the metadata document URL */
+  host: string | null;
+}
+
+export interface OAuthRequestInfo {
+  id: string;
+  client: AIClient;
+  redirect_host: string;
+  /** the code goes to a program on this computer */
+  localhost_only: boolean;
+  scopes_requested: string[];
+  scopes_granted: MCPScope[];
+  conversation_scope: 'all' | 'public_only';
+}
+
+export interface AIAppGrant {
+  id: string;
+  client: AIClient;
+  scopes: MCPScope[];
+  created_at: string;
+  last_used_at: string | null;
+  blocked: boolean;
+}
+
+export interface PersonalToken {
+  id: string;
+  name: string;
+  scopes: MCPScope[];
+  created_at: string;
+  expires_at: string;
+  last_used_at: string | null;
+}
+
+export interface AdminAIApp extends AIClient {
+  redirect_uris: string[];
+  allowed: boolean;
+  blocked_at: string | null;
+  created_at: string;
+  last_used_at: string | null;
+  users: number;
+}
+
+export interface MCPCallEntry {
+  at: string;
+  app: string;
+  personal_token: boolean;
+  tool: string;
+  result_count: number;
+  error_code: string | null;
+  /** only in my own list */
+  conversation?: { id: string; type: string; name: string } | null;
+  /** only in the admin list */
+  user?: { id: string; display_name: string };
+}
+
+/** meta.via of a message an AI app sent for its author. */
+export function sentViaOf(m: Pick<Message, 'meta'>): string | null {
+  const v = (m.meta as { via?: { kind?: unknown; name?: unknown } } | null | undefined)?.via;
+  return v && typeof v === 'object' && v.kind === 'ai_app' && typeof v.name === 'string' ? v.name : null;
+}
+
 /** The snapshot when `m` is a forward, else null. */
 export function forwardOf(m: Pick<Message, 'meta'>): ForwardSnapshot | null {
   const f = (m.meta as { forward?: unknown } | null | undefined)?.forward;
@@ -381,6 +462,8 @@ export interface Workspace {
   privacy_notice_url?: string | null;
   /** Optional modules compiled into the server, by name; show a module's features only when it is listed. */
   modules: string[];
+  /** MCP service for AI apps; absent from older servers = off. */
+  mcp?: WorkspaceMCP;
   /** Fields added by optional modules (each module documents its own). */
   [moduleField: string]: unknown;
 }
@@ -542,6 +625,13 @@ export interface AdminSettings {
   guest_accounts?: boolean;
   /** owner only: http(s) address of the organization's privacy notice; absent from older servers */
   privacy_notice_url?: string | null;
+  /** owner only: MCP service for AI apps; absent from older servers */
+  mcp_access?: MCPAccess;
+  mcp_conversation_scope?: 'all' | 'public_only';
+  mcp_client_registration?: 'open' | 'allowlist';
+  mcp_personal_tokens?: boolean;
+  /** read only */
+  mcp_enabled_at?: string | null;
 }
 
 export interface AdminSecurity {

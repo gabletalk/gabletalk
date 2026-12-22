@@ -681,8 +681,10 @@ func (s *Server) hAdminReset2FA(w http.ResponseWriter, r *http.Request, p *Princ
 		if _, err := tx.Exec(r.Context(), `DELETE FROM user_totp WHERE user_id=$1`, u.ID); err != nil {
 			return err
 		}
-		_, err := tx.Exec(r.Context(), `DELETE FROM recovery_codes WHERE user_id=$1`, u.ID)
-		return err
+		if _, err := tx.Exec(r.Context(), `DELETE FROM recovery_codes WHERE user_id=$1`, u.ID); err != nil {
+			return err
+		}
+		return s.revokeMCPAccess(r.Context(), tx, u.ID)
 	})
 	if err != nil {
 		return err
@@ -790,7 +792,7 @@ func (s *Server) hAnonymize(w http.ResponseWriter, r *http.Request, p *Principal
 				return err
 			}
 		}
-		return nil
+		return s.revokeMCPAccess(r.Context(), tx, u.ID)
 	})
 	if err != nil {
 		return err
@@ -961,7 +963,8 @@ func (s *Server) hAdminPatchConv(w http.ResponseWriter, r *http.Request, p *Prin
 // ---------------------------------------------------------------- settings
 
 // guest_accounts lets outside people in, so only an owner may switch it.
-var ownerOnlySettings = []string{"allowed_email_domains", "join_by_domain", "invite_policy", "guest_accounts", "privacy_notice_url"}
+var ownerOnlySettings = []string{"allowed_email_domains", "join_by_domain", "invite_policy", "guest_accounts", "privacy_notice_url",
+	"mcp_access", "mcp_conversation_scope", "mcp_client_registration", "mcp_personal_tokens"}
 
 // settingValidators validate and normalise each key; a key not listed here is rejected.
 var settingValidators = map[string]func(raw json.RawMessage) (any, bool){
@@ -1000,11 +1003,15 @@ var settingValidators = map[string]func(raw json.RawMessage) (any, bool){
 		}
 		return v, true
 	},
-	"default_density":      enumV("comfortable", "compact"),
-	"webhook_creators":     enumV("admins", "members"),
-	"notification_preview": enumV("allow", "hidden"),
-	"require_2fa":          enumV("off", "admins", "all"),
-	"session_ttl_s":        intV(300, 365*24*3600, false),
+	"default_density":         enumV("comfortable", "compact"),
+	"webhook_creators":        enumV("admins", "members"),
+	"notification_preview":    enumV("allow", "hidden"),
+	"require_2fa":             enumV("off", "admins", "all"),
+	"mcp_access":              enumV("off", "read", "read_write"),
+	"mcp_conversation_scope":  enumV("all", "public_only"),
+	"mcp_client_registration": enumV("open", "allowlist"),
+	"mcp_personal_tokens":     boolV,
+	"session_ttl_s":           intV(300, 365*24*3600, false),
 	"privacy_notice_url": func(raw json.RawMessage) (any, bool) {
 		var v *string
 		if json.Unmarshal(raw, &v) != nil {
@@ -1075,7 +1082,8 @@ func (s *Server) settingsJSON(ctx context.Context, security bool) (map[string]an
 		"delete_window_s": st.DeleteWindowS, "max_upload_bytes": st.MaxUploadBytes, "group_dm_max_members": st.GroupDMMaxMembers,
 		"default_theme": st.DefaultTheme, "default_density": st.DefaultDensity, "webhook_creators": st.WebhookCreators,
 		"notification_preview": st.NotificationPreview, "allow_forwarding": st.AllowForwarding, "link_previews": st.LinkPreviews, "guest_accounts": st.GuestAccounts,
-		"privacy_notice_url": st.PrivacyNoticeURL}, nil
+		"privacy_notice_url": st.PrivacyNoticeURL, "mcp_access": st.MCPAccess, "mcp_conversation_scope": st.MCPConversationScope,
+		"mcp_client_registration": st.MCPClientRegistration, "mcp_personal_tokens": st.MCPPersonalTokens, "mcp_enabled_at": st.MCPEnabledAt}, nil
 }
 
 func (s *Server) hGetSettings(w http.ResponseWriter, r *http.Request, _ *Principal) error {
@@ -1146,6 +1154,9 @@ func (s *Server) patchSettings(w http.ResponseWriter, r *http.Request, p *Princi
 				return httpx.E(403, "OWNER_REQUIRED", "only an owner can change "+k)
 			}
 		}
+	}
+	if v, ok := patch["mcp_access"]; ok && v != "off" && cur.set.MCPAccess == "off" {
+		patch["mcp_enabled_at"] = ts(time.Now()) // every member sees the notice once more
 	}
 	if setLogo && logo != nil {
 		var ok bool

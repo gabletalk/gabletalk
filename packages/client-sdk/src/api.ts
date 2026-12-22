@@ -50,6 +50,24 @@ export class Api {
   workspacePublic = () => this.get<{ name: string; logo_url: string | null; auth_methods: string[]; join_by_domain: boolean }>('/workspace/public');
   workspace = () => this.get<T.Workspace>('/workspace');
 
+  /** OAuth consent for AI apps (MCP): the page at /connect/authorize. */
+  oauth = {
+    request: (id: string) => this.get<{ request: T.OAuthRequestInfo }>(`/oauth/requests/${enc(id)}`),
+    /** Returns where the browser goes next: the AI app's redirect URI with a one-time code. */
+    approve: (id: string) => this.post<{ redirect_to: string }>(`/oauth/requests/${enc(id)}/approve`),
+    deny: (id: string) => this.post<{ redirect_to: string }>(`/oauth/requests/${enc(id)}/deny`),
+  };
+
+  /** The employee's own AI apps and personal tokens (MCP). */
+  aiApps = {
+    list: () => this.get<{ apps: T.AIAppGrant[]; personal_tokens: T.PersonalToken[] }>('/me/ai-apps'),
+    disconnect: (id: string) => this.del<void>(`/me/ai-apps/${enc(id)}`),
+    calls: (q: { cursor?: string | null; limit?: number } = {}) => this.get<T.Page<T.MCPCallEntry>>('/me/ai-apps/calls', q),
+    /** The secret is returned once. */
+    createToken: (b: { name: string; scopes: T.MCPScope[]; expires_in_days: number }) => this.post<{ token: T.PersonalToken; secret: string }>('/me/personal-tokens', b),
+    revokeToken: (id: string) => this.del<void>(`/me/personal-tokens/${enc(id)}`),
+  };
+
   me = {
     get: async () => { const r = await this.get<T.MeResponse>('/me'); return { ...r, prefs: fromServerPrefs(r.prefs as unknown as Record<string, unknown>) }; },
     update: (b: Partial<{ display_name: string; title: string | null; avatar_file_id: string | null; timezone: string; locale: string }>) =>
@@ -296,6 +314,12 @@ export class Api {
     revokeWebhook: (id: string) => this.post<void>(`/admin/webhooks/${id}/revoke`),
     webhookCalls: (id: string, q: { cursor?: string | null; limit?: number } = {}) =>
       this.get<T.Page<{ at: string; status_code: number; error_code: string | null; ip_masked: string | null }>>(`/admin/webhooks/${id}/calls`, q),
+    // AI apps (MCP clients); changes are owner only
+    aiApps: () => this.get<{ items: T.AdminAIApp[] }>('/admin/ai-apps'),
+    addAIApp: (b: { name: string; redirect_uris: string[] }) => this.post<{ client: T.AdminAIApp }>('/admin/ai-apps', b),
+    updateAIApp: (id: string, b: { allowed?: boolean; blocked?: boolean }) => this.patch<void>(`/admin/ai-apps/${id}`, b),
+    deleteAIApp: (id: string) => this.del<void>(`/admin/ai-apps/${id}`),
+    aiCalls: (q: { user_id?: string; cursor?: string | null; limit?: number } = {}) => this.get<T.Page<T.MCPCallEntry>>('/admin/ai-apps/calls', q),
     audit: (q: { actor_id?: string; action?: string; target_type?: string; result?: string; from?: string; to?: string; cursor?: string | null; limit?: number } = {}) => this.get<T.Page<T.AuditEntry>>('/admin/audit', q),
     auditExportUrl: (q: { from: string; to: string; actor_id?: string; action?: string; result?: string }) => `${this.v1}/admin/audit/export${this.http.qs(q)}`,
     auditExport: async (q: { from: string; to: string; actor_id?: string; action?: string; result?: string }) => {

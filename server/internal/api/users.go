@@ -138,6 +138,7 @@ func (s *Server) workspaceJSON(ctx context.Context) (map[string]any, error) {
 			"retention_days": s.workspaceRetentionDays(ctx)},
 		"compliance_notice":  nil,
 		"privacy_notice_url": st.PrivacyNoticeURL,
+		"mcp":                s.mcpWorkspace(st),
 	}
 	s.moduleWorkspace(out)
 	return out, nil

@@ -16,6 +16,13 @@ Format: one `## <version>` section per release, newest first, with any of these 
 
 ### Added
 
+- AI apps (MCP): employees can connect AI apps that support the Model Context Protocol, such as desktop
+  AI assistants and coding tools, at `https://<your domain>/mcp`. An app acts as the employee who
+  signed in and approved it, and sees only what that employee can see. Off until the owner turns it on
+  (**Admin → AI apps**), where the owner also chooses read-only or read and write, all conversations or
+  public channels only, any app or an allowlist, and whether employees may create personal tokens.
+  Messages an app sent are labelled with its name. A new database migration adds the tables; no
+  `.env` or proxy changes are needed. See docs/buyer/integrations.md, "AI apps (MCP)".
 - HTTPS on internal networks: `TLS_MODE` in `.env` chooses between a public certificate (`auto`, as
   before), your own certificate (`files`), a certificate authority built into the server (`internal`)
   and your own gateway in front (`proxy`, with a tested nginx sample). `install.sh` asks on the first

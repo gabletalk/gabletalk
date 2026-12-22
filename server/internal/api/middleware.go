@@ -34,6 +34,9 @@ type Principal struct {
 	Bot        bool
 	Scopes     map[string]bool
 	BotTokenID uuid.UUID
+	// Via is set when an AI app calls through /mcp: its name, recorded on the
+	// messages it sends.
+	Via string
 }
 
 // IsAdmin reports admin or owner.

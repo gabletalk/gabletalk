@@ -21,6 +21,10 @@ export default defineConfig({
       '/ws': { target, ws: true, changeOrigin: false },
       '/hooks': { target, changeOrigin: false },
       '/files': { target, changeOrigin: false },
+      // MCP service and its OAuth endpoints; /connect/authorize stays in the app
+      '/mcp': { target, changeOrigin: false },
+      '/oauth': { target, changeOrigin: false },
+      '/.well-known/oauth-': { target, changeOrigin: false },
     },
   },
   build: { outDir: 'dist', sourcemap: false },

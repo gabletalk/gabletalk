@@ -12,6 +12,7 @@ import { LoginPage } from './pages/auth/Login';
 import { ChannelView } from './pages/app/ChannelView';
 import { BrowseView, MentionsView, SavedView, SearchView, ThreadsView } from './pages/app/Lists';
 import { DmsView } from './pages/app/DmsView';
+import { ConnectPage } from './pages/app/AIApps';
 import { LicensesPage, PrivacyPage, SettingsPage } from './pages/app/Settings';
 import { Shell } from './pages/app/Shell';
 import { groupConversations, orderedIds } from './lib/conversations';
@@ -108,6 +109,7 @@ export function AppRoutes() {
             <Route path="*" element={<NotFound />} />
           </Route>
           <Route path="admin/*" element={<AdminRoute />} />
+          <Route path="connect/authorize" element={<ConnectPage />} />
         </Route>
       </Route>
     </Routes>

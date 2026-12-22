@@ -102,7 +102,8 @@ func (s *Server) hThreadReply(w http.ResponseWriter, r *http.Request, p *Princip
 		return httpx.E(409, "MESSAGE_DELETED", "message was deleted")
 	}
 	out, err := s.sendMessage(r.Context(), sendIn{Conv: a.conv, Root: root, SenderUser: &p.UserID, SenderRole: p.Role, SenderManager: a.isManager(),
-		ClientMsgNo: in.ClientMsgNo, Body: in.Body, FileIDs: in.FileIDs, AlsoToChannel: in.AlsoToChannel, ConfirmMentionAll: in.ConfirmMentionAll, ParseMentions: true})
+		ClientMsgNo: in.ClientMsgNo, Body: in.Body, FileIDs: in.FileIDs, AlsoToChannel: in.AlsoToChannel, ConfirmMentionAll: in.ConfirmMentionAll, ParseMentions: true,
+		Via: p.Via})
 	if err != nil {
 		return err
 	}

@@ -163,6 +163,12 @@ type Settings struct {
 	SessionTTLS             int                 `json:"session_ttl_s"`
 	PasswordPolicy          auth.PasswordPolicy `json:"password_policy"`
 	PrivacyNoticeURL        *string             `json:"privacy_notice_url"`
+	// MCP service, owner-only: who may connect AI apps, what they may read.
+	MCPAccess             string  `json:"mcp_access"`              // off | read | read_write
+	MCPConversationScope  string  `json:"mcp_conversation_scope"`  // all | public_only
+	MCPClientRegistration string  `json:"mcp_client_registration"` // open | allowlist
+	MCPPersonalTokens     bool    `json:"mcp_personal_tokens"`
+	MCPEnabledAt          *string `json:"mcp_enabled_at"` // set by the server when access leaves "off": the one-time notice
 }
 
 func defaultSettings() Settings {
@@ -170,7 +176,8 @@ func defaultSettings() Settings {
 		CanCreateChannels: "everyone", MentionAllScope: "everyone", MentionConfirmThreshold: 50,
 		MaxUploadBytes: 104857600, GroupDMMaxMembers: 8, DefaultDensity: "comfortable", WebhookCreators: "admins",
 		NotificationPreview: "allow", AllowForwarding: true, LinkPreviews: true, Require2FA: "off", SessionTTLS: 30 * 24 * 3600,
-		PasswordPolicy: auth.PasswordPolicy{MinLength: 10}}
+		PasswordPolicy: auth.PasswordPolicy{MinLength: 10},
+		MCPAccess:      "off", MCPConversationScope: "all", MCPClientRegistration: "open"}
 }
 
 type wsCache struct {

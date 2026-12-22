@@ -49,6 +49,8 @@ tags:
     description: "Bot accounts and their API tokens (admins and owners)."
   - name: admin
     description: "Administration (admins; some operations owners only)."
+  - name: mcp
+    description: "MCP service for AI apps, its OAuth authorization server, and the employee's view of connected apps."
 paths:
   /healthz:
     get:
@@ -6234,6 +6236,10 @@ paths:
                 link_previews: {type: boolean, description: "Whether the server fetches previews of links in new messages. Turning it off keeps existing previews."}
                 guest_accounts: {type: boolean, description: "Owner only. Allows guest accounts. Turning it off locks every guest out at once (GUESTS_DISABLED) without deleting them."}
                 privacy_notice_url: {type: string, nullable: true, maxLength: 2000, description: "Owner only. http(s) address of the organization's privacy notice, linked from the app's privacy page; null removes it."}
+                mcp_access: {type: string, enum: ["off", read, read_write], description: "Owner only. Whether employees may connect AI apps over MCP, and whether those apps may also act (send, react, save, mark read). Default off. Turning it off refuses every token at once."}
+                mcp_conversation_scope: {type: string, enum: [all, public_only], description: "Owner only. public_only keeps direct messages and private channels away from AI apps."}
+                mcp_client_registration: {type: string, enum: [open, allowlist], description: "Owner only. allowlist: only apps an owner allowed or added can be connected."}
+                mcp_personal_tokens: {type: boolean, description: "Owner only. Lets employees create personal tokens for AI apps without OAuth. Turning it off refuses existing ones."}
       responses:
         "200":
           description: "All settings after the change."
@@ -6991,6 +6997,531 @@ paths:
           description: "Any other error, in the common error envelope."
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
       security: [{sessionCookie: []}, {bearerToken: []}]
+  /mcp:
+    post:
+      tags: [mcp]
+      operationId: mcpCall
+      summary: "MCP endpoint (Streamable HTTP, stateless)"
+      description: "Model Context Protocol endpoint for AI apps (protocol 2026-07-28 and earlier versions the SDK negotiates). Answers 404 while mcp_access is off. Authorization: Bearer with an OAuth access token (oat_...) or, when the owner allows them, a personal token (pat_...). Without a valid token: 401 with WWW-Authenticate naming the protected resource metadata. A read-only token calling a write tool (Mcp-Method tools/call, Mcp-Name of a write tool) gets 403 with error=\"insufficient_scope\". Tools run as the employee: the same membership and privacy rules as the REST API apply. 60 calls per minute per token; at most 5000 items read per employee per day."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: "A JSON-RPC 2.0 request or notification."}
+      responses:
+        "200":
+          description: "JSON-RPC response."
+          content: {application/json: {schema: {type: object}}}
+        "202":
+          description: "Notification accepted; no body."
+        "401":
+          description: "UNAUTHENTICATED (no, unknown, expired or revoked token); WWW-Authenticate: Bearer resource_metadata=..."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "403":
+          description: "INSUFFICIENT_SCOPE, CLIENT_NOT_ALLOWED, MCP_NOT_ALLOWED (guest), PASSWORD_CHANGE_REQUIRED, TWO_FACTOR_ENROLL_REQUIRED"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "404":
+          description: "NOT_FOUND (the MCP service is off)"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "429":
+          description: RATE_LIMITED
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        default:
+          description: "Transport errors from the MCP library (bad Accept or Content-Type, malformed JSON-RPC)."
+          content:
+            text/plain: {schema: {type: string}}
+            application/json: {schema: {type: object}}
+      security: [{mcpToken: []}]
+    get:
+      tags: [mcp]
+      operationId: mcpStream
+      summary: "Not supported (stateless server)"
+      description: "The server keeps no sessions; GET answers 405 once the caller is authenticated."
+      responses:
+        "401":
+          description: UNAUTHENTICATED
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "404":
+          description: "NOT_FOUND (the MCP service is off)"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        default:
+          description: "405 Method Not Allowed."
+          content:
+            text/plain: {schema: {type: string}}
+            application/json: {schema: {type: object}}
+      security: [{mcpToken: []}]
+  /.well-known/oauth-protected-resource:
+    get:
+      tags: [mcp]
+      operationId: oauthProtectedResource
+      summary: "Protected resource metadata (RFC 9728)"
+      description: "Same document as /.well-known/oauth-protected-resource/mcp. 404 while the MCP service is off."
+      responses:
+        "200":
+          description: OK
+          content: {application/json: {schema: {$ref: "#/components/schemas/ProtectedResourceMetadata"}}}
+        "404":
+          description: NOT_FOUND
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+      security: []
+  /.well-known/oauth-protected-resource/mcp:
+    get:
+      tags: [mcp]
+      operationId: oauthProtectedResourceMCP
+      summary: "Protected resource metadata of /mcp (RFC 9728)"
+      responses:
+        "200":
+          description: OK
+          content: {application/json: {schema: {$ref: "#/components/schemas/ProtectedResourceMetadata"}}}
+        "404":
+          description: NOT_FOUND
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+      security: []
+  /.well-known/oauth-authorization-server:
+    get:
+      tags: [mcp]
+      operationId: oauthServerMetadata
+      summary: "Authorization server metadata (RFC 8414)"
+      description: "registration_endpoint is present only while mcp_client_registration is open."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [issuer, authorization_endpoint, token_endpoint, revocation_endpoint, response_types_supported, grant_types_supported, code_challenge_methods_supported, token_endpoint_auth_methods_supported, scopes_supported, client_id_metadata_document_supported, authorization_response_iss_parameter_supported]
+                properties:
+                  issuer: {type: string}
+                  authorization_endpoint: {type: string}
+                  token_endpoint: {type: string}
+                  revocation_endpoint: {type: string}
+                  registration_endpoint: {type: string}
+                  response_types_supported: {type: array, items: {type: string}}
+                  response_modes_supported: {type: array, items: {type: string}}
+                  grant_types_supported: {type: array, items: {type: string}}
+                  code_challenge_methods_supported: {type: array, items: {type: string}}
+                  token_endpoint_auth_methods_supported: {type: array, items: {type: string}}
+                  revocation_endpoint_auth_methods_supported: {type: array, items: {type: string}}
+                  scopes_supported: {type: array, items: {type: string}}
+                  client_id_metadata_document_supported: {type: boolean}
+                  authorization_response_iss_parameter_supported: {type: boolean}
+        "404":
+          description: NOT_FOUND
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+      security: []
+  /oauth/authorize:
+    get:
+      tags: [mcp]
+      operationId: oauthAuthorize
+      summary: "Authorization endpoint"
+      description: "Authorization code flow with PKCE (S256 only). client_id is an https URL of a Client ID Metadata Document, a dynamically registered id or one the owner added. A valid request is stored for 10 minutes and the browser goes to the consent page (/connect/authorize?request=...). An unknown client or redirect URI is shown on that page (?error=...) and never redirected to; other errors go back to the redirect URI with error, state and iss."
+      parameters:
+        - {name: response_type, in: query, schema: {type: string}}
+        - {name: client_id, in: query, schema: {type: string}}
+        - {name: redirect_uri, in: query, schema: {type: string}}
+        - {name: code_challenge, in: query, schema: {type: string}}
+        - {name: code_challenge_method, in: query, schema: {type: string}}
+        - {name: scope, in: query, description: "mcp:read and/or mcp:write; anything else is ignored.", schema: {type: string}}
+        - {name: state, in: query, schema: {type: string}}
+        - {name: resource, in: query, description: "Must be this server's /mcp URL when given (RFC 8707).", schema: {type: string}}
+      responses:
+        "302":
+          description: "To the consent page, or back to the client with an error."
+        "404":
+          description: "NOT_FOUND (the MCP service is off)"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+      security: []
+  /oauth/token:
+    post:
+      tags: [mcp]
+      operationId: oauthToken
+      summary: "Token endpoint"
+      description: "grant_type=authorization_code (code, redirect_uri, code_verifier, client_id) or refresh_token (refresh_token, client_id). Access tokens last 1 hour; refresh tokens 30 days and are replaced on every use. A reused authorization code or refresh token revokes the whole grant."
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                grant_type: {type: string, enum: [authorization_code, refresh_token]}
+                code: {type: string}
+                redirect_uri: {type: string}
+                code_verifier: {type: string}
+                refresh_token: {type: string}
+                client_id: {type: string}
+                resource: {type: string}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, token_type, expires_in, refresh_token, scope]
+                properties:
+                  access_token: {type: string}
+                  token_type: {type: string, enum: [Bearer]}
+                  expires_in: {type: integer}
+                  refresh_token: {type: string}
+                  scope: {type: string}
+        "400":
+          description: "invalid_request, invalid_grant, invalid_target, unsupported_grant_type"
+          content: {application/json: {schema: {$ref: "#/components/schemas/OAuthError"}}}
+        "401":
+          description: invalid_client
+          content: {application/json: {schema: {$ref: "#/components/schemas/OAuthError"}}}
+        "404":
+          description: "NOT_FOUND (the MCP service is off)"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "429":
+          description: slow_down
+          content: {application/json: {schema: {$ref: "#/components/schemas/OAuthError"}}}
+      security: []
+  /oauth/revoke:
+    post:
+      tags: [mcp]
+      operationId: oauthRevoke
+      summary: "Token revocation (RFC 7009)"
+      description: "Revoking a refresh token ends the whole grant. An unknown token is not an error."
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                token: {type: string}
+                token_type_hint: {type: string}
+                client_id: {type: string}
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: invalid_request
+          content: {application/json: {schema: {$ref: "#/components/schemas/OAuthError"}}}
+        "404":
+          description: "NOT_FOUND (the MCP service is off)"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+      security: []
+  /oauth/register:
+    post:
+      tags: [mcp]
+      operationId: oauthRegister
+      summary: "Dynamic client registration (RFC 7591)"
+      description: "Deprecated by MCP 2026-07-28 in favour of Client ID Metadata Documents; kept for older clients. Only while mcp_client_registration is open. Registers a public client (token_endpoint_auth_method none). A registration nobody approves within 24 hours is deleted. 20 per hour per address."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [redirect_uris, client_name]
+              properties:
+                client_name: {type: string, maxLength: 100}
+                redirect_uris: {type: array, items: {type: string}, minItems: 1, maxItems: 10}
+              additionalProperties: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [client_id, client_name, redirect_uris, token_endpoint_auth_method]
+                properties:
+                  client_id: {type: string}
+                  client_id_issued_at: {type: integer}
+                  client_name: {type: string}
+                  redirect_uris: {type: array, items: {type: string}}
+                  grant_types: {type: array, items: {type: string}}
+                  response_types: {type: array, items: {type: string}}
+                  token_endpoint_auth_method: {type: string}
+        "400":
+          description: "invalid_client_metadata, invalid_redirect_uri"
+          content: {application/json: {schema: {$ref: "#/components/schemas/OAuthError"}}}
+        "403":
+          description: "access_denied (allowlist mode)"
+          content: {application/json: {schema: {$ref: "#/components/schemas/OAuthError"}}}
+        "404":
+          description: "NOT_FOUND (the MCP service is off)"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "429":
+          description: slow_down
+          content: {application/json: {schema: {$ref: "#/components/schemas/OAuthError"}}}
+      security: []
+  /api/v1/oauth/requests/{id}:
+    get:
+      tags: [mcp]
+      operationId: getOAuthRequest
+      summary: "An authorization request, for the consent page"
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request]
+                properties:
+                  request: {$ref: "#/components/schemas/OAuthRequest"}
+        "403":
+          description: "MCP_NOT_ALLOWED (guest), CLIENT_NOT_ALLOWED"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "404":
+          description: "OAUTH_REQUEST_EXPIRED; NOT_FOUND (the MCP service is off)"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        default:
+          description: "Any other error, in the common error envelope."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  /api/v1/oauth/requests/{id}/approve:
+    post:
+      tags: [mcp]
+      operationId: approveOAuthRequest
+      summary: "Allow the AI app"
+      description: "Records the grant (capped by mcp_access) and returns the client's redirect URI with a one-time code (valid 1 minute), state and iss. Audited as mcp.grant."
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: OK
+          content: {application/json: {schema: {$ref: "#/components/schemas/OAuthRedirect"}}}
+        default:
+          description: "Same errors as GET."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  /api/v1/oauth/requests/{id}/deny:
+    post:
+      tags: [mcp]
+      operationId: denyOAuthRequest
+      summary: "Refuse the AI app"
+      description: "Returns the client's redirect URI with error=access_denied."
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: OK
+          content: {application/json: {schema: {$ref: "#/components/schemas/OAuthRedirect"}}}
+        default:
+          description: "Same errors as GET."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  /api/v1/me/ai-apps:
+    get:
+      tags: [mcp]
+      operationId: myAIApps
+      summary: "My connected AI apps and personal tokens"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [apps, personal_tokens]
+                properties:
+                  apps: {type: array, items: {$ref: "#/components/schemas/AIAppGrant"}}
+                  personal_tokens: {type: array, items: {$ref: "#/components/schemas/PersonalToken"}}
+        "403":
+          description: "MCP_NOT_ALLOWED (guest)"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "404":
+          description: "NOT_FOUND (the MCP service is off)"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        default:
+          description: "Any other error, in the common error envelope."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  /api/v1/me/ai-apps/{id}:
+    delete:
+      tags: [mcp]
+      operationId: revokeMyAIApp
+      summary: "Disconnect an AI app"
+      description: "Ends the grant and every token it issued. Audited as mcp.revoke."
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "204":
+          description: Disconnected
+        default:
+          description: "NOT_FOUND (not my grant), or any other error."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  /api/v1/me/ai-apps/calls:
+    get:
+      tags: [mcp]
+      operationId: myAICalls
+      summary: "What my AI apps did"
+      description: "My MCP tool calls, newest first, kept 90 days. Shows the conversation a call touched (only to me)."
+      parameters:
+        - {name: cursor, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, has_more]
+                properties:
+                  items: {type: array, items: {$ref: "#/components/schemas/MCPCall"}}
+                  next_cursor: {type: string, nullable: true}
+                  has_more: {type: boolean}
+        default:
+          description: "Any other error, in the common error envelope."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  /api/v1/me/personal-tokens:
+    post:
+      tags: [mcp]
+      operationId: createPersonalToken
+      summary: "Create a personal token"
+      description: "Only while mcp_personal_tokens is on. The secret (pat_...) is returned once; it works only on /mcp. At most 5; must expire within 1-90 days. Audited."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, expires_in_days]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 80}
+                scopes: {type: array, items: {type: string, enum: ["mcp:read", "mcp:write"]}}
+                expires_in_days: {type: integer, minimum: 1, maximum: 90}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, secret]
+                properties:
+                  token: {$ref: "#/components/schemas/PersonalToken"}
+                  secret: {type: string}
+        default:
+          description: "PERSONAL_TOKENS_OFF, WRITE_NOT_ALLOWED, LIMIT_REACHED, VALIDATION_FAILED, or any other error."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  /api/v1/me/personal-tokens/{id}:
+    delete:
+      tags: [mcp]
+      operationId: revokePersonalToken
+      summary: "Revoke a personal token"
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "204":
+          description: Revoked
+        default:
+          description: "NOT_FOUND, or any other error."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  /api/v1/admin/ai-apps:
+    get:
+      tags: [admin]
+      operationId: adminAIApps
+      summary: "AI apps (MCP clients)"
+      description: "Every client someone connected or tried, with how many people use it. Never shows conversations or messages."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: "#/components/schemas/AdminAIApp"}}
+        default:
+          description: "Any error, in the common error envelope."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    post:
+      tags: [admin]
+      operationId: adminRegisterAIApp
+      summary: "Add an AI app by hand (owner)"
+      description: "For deployments that cannot fetch Client ID Metadata Documents, or apps that support neither those nor registration. The client is allowed at once. Audited."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, redirect_uris]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                redirect_uris: {type: array, items: {type: string}, minItems: 1, maxItems: 10}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [client]
+                properties:
+                  client: {$ref: "#/components/schemas/AdminAIApp"}
+        default:
+          description: "OWNER_REQUIRED, VALIDATION_FAILED, or any other error."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  /api/v1/admin/ai-apps/{id}:
+    patch:
+      tags: [admin]
+      operationId: adminPatchAIApp
+      summary: "Allow or block an AI app (owner)"
+      description: "allowed matters in allowlist mode. Blocking ends every grant of the client and refuses its tokens. Audited."
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                allowed: {type: boolean}
+                blocked: {type: boolean}
+      responses:
+        "204":
+          description: Updated
+        default:
+          description: "OWNER_REQUIRED, NOT_FOUND, or any other error."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    delete:
+      tags: [admin]
+      operationId: adminDeleteAIApp
+      summary: "Remove an AI app (owner)"
+      description: "Deletes the client and its grants. A metadata-document client can come back when someone connects it again (unless the workspace uses an allowlist). Audited."
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "204":
+          description: Removed
+        default:
+          description: "OWNER_REQUIRED, NOT_FOUND, or any other error."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  /api/v1/admin/ai-apps/calls:
+    get:
+      tags: [admin]
+      operationId: adminAICalls
+      summary: "MCP call log"
+      description: "Who used which AI app, which tool and how many items came back. No conversation, query or content."
+      parameters:
+        - {name: user_id, in: query, schema: {type: string, format: uuid}}
+        - {name: cursor, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, has_more]
+                properties:
+                  items: {type: array, items: {$ref: "#/components/schemas/MCPCall"}}
+                  next_cursor: {type: string, nullable: true}
+                  has_more: {type: boolean}
+        default:
+          description: "Any error, in the common error envelope."
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
   /api/v1/admin/audit:
     get:
       tags: [admin]
@@ -8059,6 +8590,10 @@ components:
       type: http
       scheme: bearer
       description: "Opaque session token returned by sign-in with client=mobile."
+    mcpToken:
+      type: http
+      scheme: bearer
+      description: "On /mcp only: an OAuth access token (oat_...) issued by /oauth/token, or a personal token (pat_...)."
   schemas:
     CommandInfo:
       type: object
@@ -8321,6 +8856,112 @@ components:
       properties:
         editable: {type: boolean, description: "false when STORAGE_DRIVER=s3 is set in the environment"}
         items: {type: array, items: {$ref: "#/components/schemas/StorageBackend"}}
+    OAuthError:
+      type: object
+      description: "RFC 6749 §5.2 error, used by the OAuth endpoints."
+      required: [error]
+      properties:
+        error: {type: string}
+        error_description: {type: string}
+    OAuthRedirect:
+      type: object
+      required: [redirect_to]
+      properties:
+        redirect_to: {type: string, description: "Where the browser goes next (the AI app's redirect URI)."}
+    ProtectedResourceMetadata:
+      type: object
+      required: [resource, authorization_servers, scopes_supported, bearer_methods_supported]
+      properties:
+        resource: {type: string}
+        authorization_servers: {type: array, items: {type: string}}
+        scopes_supported: {type: array, items: {type: string}}
+        bearer_methods_supported: {type: array, items: {type: string}}
+    AIClient:
+      type: object
+      required: [id, client_id, kind, name, host]
+      properties:
+        id: {type: string, format: uuid}
+        client_id: {type: string}
+        kind: {type: string, enum: [metadata, dynamic, registered], description: "metadata: client_id is the URL of its metadata document; dynamic: registered through /oauth/register; registered: added by an owner."}
+        name: {type: string, description: "As the app names itself (not verified)."}
+        host: {type: string, nullable: true, description: "Host of the metadata document URL."}
+    OAuthRequest:
+      type: object
+      required: [id, client, redirect_host, localhost_only, scopes_requested, scopes_granted, conversation_scope]
+      properties:
+        id: {type: string, format: uuid}
+        client: {$ref: "#/components/schemas/AIClient"}
+        redirect_host: {type: string}
+        localhost_only: {type: boolean, description: "The code goes to a program on this computer; any local program could claim this name."}
+        scopes_requested: {type: array, items: {type: string}}
+        scopes_granted: {type: array, items: {type: string}, description: "What approving gives, capped by mcp_access."}
+        conversation_scope: {type: string, enum: [all, public_only]}
+    AIAppGrant:
+      type: object
+      required: [id, client, scopes, created_at, last_used_at, blocked]
+      properties:
+        id: {type: string, format: uuid}
+        client: {$ref: "#/components/schemas/AIClient"}
+        scopes: {type: array, items: {type: string}}
+        created_at: {type: string, format: date-time}
+        last_used_at: {type: string, format: date-time, nullable: true}
+        blocked: {type: boolean}
+    PersonalToken:
+      type: object
+      required: [id, name, scopes, created_at, expires_at, last_used_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        scopes: {type: array, items: {type: string}}
+        created_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        last_used_at: {type: string, format: date-time, nullable: true}
+    AdminAIApp:
+      allOf:
+        - $ref: "#/components/schemas/AIClient"
+        - type: object
+          required: [redirect_uris, allowed, blocked_at, created_at, last_used_at, users]
+          properties:
+            redirect_uris: {type: array, items: {type: string}}
+            allowed: {type: boolean, description: "On the allowlist (always true for clients an owner added)."}
+            blocked_at: {type: string, format: date-time, nullable: true}
+            created_at: {type: string, format: date-time}
+            last_used_at: {type: string, format: date-time, nullable: true}
+            users: {type: integer, description: "People with an active grant."}
+    MCPCall:
+      type: object
+      required: [at, app, personal_token, tool, result_count, error_code]
+      properties:
+        at: {type: string, format: date-time}
+        app: {type: string, description: "The AI app's name, or the personal token's name."}
+        personal_token: {type: boolean}
+        tool: {type: string}
+        result_count: {type: integer}
+        error_code: {type: string, nullable: true}
+        conversation:
+          type: object
+          nullable: true
+          description: "Only in my own list."
+          properties:
+            id: {type: string}
+            type: {type: string}
+            name: {type: string}
+        user:
+          type: object
+          description: "Only in the admin list."
+          properties:
+            id: {type: string, format: uuid}
+            display_name: {type: string}
+    WorkspaceMCP:
+      type: object
+      description: "MCP service: whether employees may connect AI apps, and what those apps can read. Shown on the privacy page."
+      required: [access, conversation_scope, personal_tokens, enabled_at, url]
+      properties:
+        access: {type: string, enum: ["off", read, read_write]}
+        conversation_scope: {type: string, enum: [all, public_only]}
+        personal_tokens: {type: boolean}
+        enabled_at: {type: string, nullable: true, description: "When access last left off: members acknowledge the notice once after this."}
+        url: {type: string, description: "The MCP endpoint to give an AI app."}
     Error:
       type: object
       description: "Error envelope written by httpx.WriteError for every non-2xx JSON response."
@@ -8547,7 +9188,7 @@ components:
           description: "Keyword alerts: a new message containing one of these notifies like a mention. At most 30, each 1-40 characters; trimmed and de-duplicated ignoring case. Whole words in space-separated scripts, anywhere in Chinese or Japanese text."
     Workspace:
       type: object
-      required: [name, logo_url, default_theme, default_density, policies, compliance_notice, privacy_notice_url, modules]
+      required: [name, logo_url, default_theme, default_density, policies, compliance_notice, privacy_notice_url, modules, mcp]
       properties:
         name: {type: string}
         logo_url:
@@ -8595,6 +9236,7 @@ components:
           type: array
           items: {type: string}
           description: "Optional modules compiled into this server, by name. Clients show a module's features only when it is listed; each module may add its own fields to this object."
+        mcp: {$ref: "#/components/schemas/WorkspaceMCP"}
     PublicWorkspace:
       type: object
       required: [name, logo_url, auth_methods, join_by_domain]
@@ -9214,6 +9856,11 @@ components:
         - link_previews
         - guest_accounts
         - privacy_notice_url
+        - mcp_access
+        - mcp_conversation_scope
+        - mcp_client_registration
+        - mcp_personal_tokens
+        - mcp_enabled_at
       properties:
         name: {type: string, maxLength: 80}
         logo_file_id: {type: string, nullable: true, format: uuid}
@@ -9248,6 +9895,11 @@ components:
         link_previews: {type: boolean}
         guest_accounts: {type: boolean}
         privacy_notice_url: {type: string, nullable: true}
+        mcp_access: {type: string, enum: ["off", read, read_write], description: "Owner only."}
+        mcp_conversation_scope: {type: string, enum: [all, public_only], description: "Owner only."}
+        mcp_client_registration: {type: string, enum: [open, allowlist], description: "Owner only."}
+        mcp_personal_tokens: {type: boolean, description: "Owner only."}
+        mcp_enabled_at: {type: string, nullable: true, description: "Read only: when mcp_access last left off."}
     SecuritySettings:
       type: object
       required: [require_2fa, session_ttl_s, password_policy]
